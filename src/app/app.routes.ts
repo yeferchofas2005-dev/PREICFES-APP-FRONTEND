@@ -70,6 +70,13 @@ export const routes: Routes = [
           import('./features/admin/parametros/parametros-generales.component').then(
             m => m.ParametrosGeneralesComponent
           )
+      },
+      {
+        path: 'periodos',
+        loadComponent: () =>
+          import('./features/admin/periodos/periodos-academicos.component').then(
+            m => m.PeriodosAcademicosComponent
+          )
       }
     ]
   },
