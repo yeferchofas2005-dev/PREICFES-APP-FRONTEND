@@ -1,0 +1,295 @@
+<div class="periodos-wrapper">
+  <header class="periodos-header">
+    <div class="header-left">
+      <button type="button" class="btn-back" (click)="volverAlPanel()">← Panel</button>
+      <img src="assets/logo/logo.png" alt="Logo RumboALaU" class="brand-logo" />
+      <div class="brand-text">
+        <h1>Periodos Académicos</h1>
+        <span>Organización semestral de bancos y simulacros</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      @if (user(); as u) {
+        <div class="user-chip">
+          <div class="user-avatar">{{ userInitials() }}</div>
+          <div class="user-info">
+            <span class="user-name">{{ u.nombres }} {{ u.apellidos }}</span>
+            <span class="user-role">Administrador</span>
+          </div>
+        </div>
+      }
+      <button type="button" class="btn-ghost" (click)="cargarPeriodos()" [disabled]="cargando()">
+        ↻ Recargar
+      </button>
+      <button type="button" class="btn-logout" (click)="cerrarSesion()">⏻ Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="periodos-content">
+    <section class="active-banner" [class.no-active]="!periodoActivo()">
+      <div class="banner-copy">
+        <span class="banner-tag">Épica 02 · HU-05</span>
+        @if (periodoActivo(); as activo) {
+          <h2>Periodo vigente: {{ activo.nombre }}</h2>
+          <p>
+            Del {{ activo.fechaInicio | date: 'dd/MM/yyyy' }} al
+            {{ activo.fechaFin | date: 'dd/MM/yyyy' }} ·
+            <strong>{{ activo.totalBancos }}</strong> bancos de preguntas y
+            <strong>{{ activo.totalSimulacros }}</strong> simulacros asociados.
+          </p>
+        } @else {
+          <h2>Sin periodo académico activo</h2>
+          <p>
+            Activa un periodo existente o crea uno nuevo para habilitar la visibilidad de simulacros
+            y organizar bancos de preguntas.
+          </p>
+        }
+      </div>
+
+      <div class="banner-actions">
+        <button type="button" class="btn-primary-lg" (click)="abrirCrear()">
+          + Nuevo periodo
+        </button>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="filter-tabs" role="tablist">
+        <button
+          type="button"
+          class="filter-tab"
+          [class.active]="filtroEstado() === 'TODOS'"
+          (click)="filtroEstado.set('TODOS')"
+        >
+          Todos ({{ totalPeriodos() }})
+        </button>
+        <button
+          type="button"
+          class="filter-tab"
+          [class.active]="filtroEstado() === 'ACTIVOS'"
+          (click)="filtroEstado.set('ACTIVOS')"
+        >
+          Activos
+        </button>
+        <button
+          type="button"
+          class="filter-tab"
+          [class.active]="filtroEstado() === 'CERRADOS'"
+          (click)="filtroEstado.set('CERRADOS')"
+        >
+          Cerrados
+        </button>
+      </div>
+
+      <div class="search-box">
+        <input
+          type="search"
+          placeholder="Buscar por nombre (ej. 2026-1)..."
+          [value]="busqueda()"
+          (input)="actualizarBusqueda($event)"
+        />
+      </div>
+    </section>
+
+    @if (mensajeExito()) {
+      <div class="alert alert-success" role="status">
+        <span>✓ {{ mensajeExito() }}</span>
+        <button type="button" class="alert-close" (click)="mensajeExito.set('')">×</button>
+      </div>
+    }
+
+    @if (mensajeError()) {
+      <div class="alert alert-error" role="alert">
+        <span>⚠ {{ mensajeError() }}</span>
+        <button type="button" class="alert-close" (click)="mensajeError.set('')">×</button>
+      </div>
+    }
+
+    @if (confirmacionCambio(); as conf) {
+      <div class="confirm-bar" role="region" aria-label="Confirmación de estado">
+        <div>
+          @if (conf.activar) {
+            <strong>¿Activar el periodo "{{ conf.periodo.nombre }}"?</strong>
+            <span>
+              @if (periodoActivo() && periodoActivo()!.idPeriodo !== conf.periodo.idPeriodo) {
+                Esto cerrará automáticamente el periodo vigente "{{ periodoActivo()!.nombre }}".
+              } @else {
+                Pasará a ser el periodo académico vigente en la plataforma.
+              }
+            </span>
+          } @else {
+            <strong>¿Cerrar el periodo "{{ conf.periodo.nombre }}"?</strong>
+            <span>Los simulacros de este periodo dejarán de mostrarse como activos para estudiantes.</span>
+          }
+        </div>
+        <div class="confirm-actions">
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="cancelarCambioEstado()"
+            [disabled]="procesandoEstadoId() !== null"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            [class]="conf.activar ? 'btn-primary' : 'btn-danger'"
+            (click)="confirmarCambioEstado()"
+            [disabled]="procesandoEstadoId() !== null"
+          >
+            {{ procesandoEstadoId() !== null ? 'Procesando...' : conf.activar ? 'Sí, activar' : 'Sí, cerrar' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (cargando()) {
+      <section class="state-card">
+        <p>Cargando periodos académicos...</p>
+      </section>
+    } @else if (periodosFiltrados().length === 0) {
+      <section class="state-card">
+        <p>No hay periodos académicos que coincidan con los filtros seleccionados.</p>
+      </section>
+    } @else {
+      <section class="periodos-list">
+        @for (periodo of periodosFiltrados(); track periodo.idPeriodo) {
+          <article class="periodo-row" [class.is-active]="periodo.activo">
+            <div class="row-main">
+              <div class="row-title">
+                <h3>{{ periodo.nombre }}</h3>
+                <span class="status-pill" [class.status-open]="periodo.activo">
+                  {{ periodo.activo ? 'Activo' : 'Cerrado' }}
+                </span>
+              </div>
+              <p class="row-dates">
+                {{ periodo.fechaInicio | date: 'dd MMM yyyy' }} →
+                {{ periodo.fechaFin | date: 'dd MMM yyyy' }}
+                <span class="days-pill">{{ duracionEnDias(periodo) }} días</span>
+              </p>
+            </div>
+
+            <div class="row-metrics">
+              <div class="metric-chip">
+                <strong>{{ periodo.totalBancos }}</strong>
+                <span>Bancos</span>
+              </div>
+              <div class="metric-chip">
+                <strong>{{ periodo.totalSimulacros }}</strong>
+                <span>Simulacros</span>
+              </div>
+            </div>
+
+            <div class="row-actions">
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="abrirEditar(periodo)"
+                [disabled]="procesandoEstadoId() === periodo.idPeriodo"
+              >
+                ✎ Editar
+              </button>
+              <button
+                type="button"
+                [class]="periodo.activo ? 'btn-warn' : 'btn-primary'"
+                (click)="solicitarCambioEstado(periodo)"
+                [disabled]="procesandoEstadoId() === periodo.idPeriodo"
+              >
+                {{ periodo.activo ? 'Cerrar periodo' : 'Activar periodo' }}
+              </button>
+            </div>
+          </article>
+        }
+      </section>
+    }
+  </main>
+
+  @if (modalAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>{{ periodoEditando() ? 'Editar periodo académico' : 'Nuevo periodo académico' }}</h3>
+          <button type="button" class="modal-close" (click)="cerrarModal()">×</button>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="guardarFormulario()" class="modal-form">
+          <div class="field">
+            <label for="periodo-nombre">Nombre del periodo</label>
+            <input
+              id="periodo-nombre"
+              type="text"
+              formControlName="nombre"
+              placeholder="Ej. 2026-2"
+              maxlength="20"
+            />
+            @if (form.controls.nombre.touched && form.controls.nombre.errors) {
+              <small class="field-error">
+                @if (form.controls.nombre.errors['required']) {
+                  El nombre del periodo es obligatorio.
+                } @else {
+                  Máximo 20 caracteres.
+                }
+              </small>
+            }
+          </div>
+
+          <div class="dates-grid">
+            <div class="field">
+              <label for="periodo-inicio">Fecha de inicio</label>
+              <input id="periodo-inicio" type="date" formControlName="fechaInicio" />
+              @if (form.controls.fechaInicio.touched && form.controls.fechaInicio.errors?.['required']) {
+                <small class="field-error">La fecha de inicio es obligatoria.</small>
+              }
+            </div>
+
+            <div class="field">
+              <label for="periodo-fin">Fecha de fin</label>
+              <input id="periodo-fin" type="date" formControlName="fechaFin" />
+              @if (form.controls.fechaFin.touched && form.controls.fechaFin.errors?.['required']) {
+                <small class="field-error">La fecha de fin es obligatoria.</small>
+              }
+            </div>
+          </div>
+
+          @if (
+            (form.controls.fechaInicio.touched || form.controls.fechaFin.touched) &&
+            form.errors?.['rangoFechasInvalido']
+          ) {
+            <small class="field-error">
+              La fecha de inicio debe ser estrictamente anterior a la fecha de fin.
+            </small>
+          }
+
+          <label class="checkbox-row">
+            <input type="checkbox" formControlName="activo" />
+            <span>
+              Marcar como periodo activo inmediatamente
+              @if (periodoActivo() && periodoActivo()!.idPeriodo !== periodoEditando()?.idPeriodo) {
+                (cerrará "{{ periodoActivo()!.nombre }}")
+              }
+            </span>
+          </label>
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="cerrarModal()"
+              [disabled]="guardando()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="guardando() || form.invalid"
+            >
+              {{ guardando() ? 'Guardando...' : periodoEditando() ? 'Guardar cambios' : 'Crear periodo' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

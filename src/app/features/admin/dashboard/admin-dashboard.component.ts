@@ -2,7 +2,9 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ParametroGeneral } from '../../../core/models/parametro-general.models';
+import { PeriodoAcademico } from '../../../core/models/periodo-academico.models';
 import { ParametroGeneralService } from '../../../core/services/parametro-general.service';
+import { PeriodoAcademicoService } from '../../../core/services/periodo-academico.service';
 import { RoleHomeShellComponent } from '../../../shared/components/role-home-shell/role-home-shell.component';
 
 @Component({
@@ -38,10 +40,10 @@ import { RoleHomeShellComponent } from '../../../shared/components/role-home-she
           </div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon stat-icon-green">⚙</div>
+          <div class="stat-icon stat-icon-green">📅</div>
           <div>
-            <span class="stat-label">Parámetros activos</span>
-            <strong class="stat-value">{{ totalParametros() }}</strong>
+            <span class="stat-label">Periodo activo</span>
+            <strong class="stat-value">{{ periodoActivoNombre() }}</strong>
           </div>
         </div>
       </section>
@@ -81,6 +83,21 @@ import { RoleHomeShellComponent } from '../../../shared/components/role-home-she
           <div class="card-footer">
             <span class="status-pill">Activo</span>
             <span class="module-cta">Configurar parámetros →</span>
+          </div>
+        </a>
+
+        <a routerLink="/admin/periodos" class="module-card module-card-primary">
+          <div class="card-head">
+            <div class="module-icon icon-users">📅</div>
+            <span class="module-tag">Épica 02 · HU-05</span>
+          </div>
+          <h4>Periodos Académicos</h4>
+          <p>
+            Crea, edita y activa o cierra periodos semestrales para organizar bancos de preguntas, simulacros y estadísticas.
+          </p>
+          <div class="card-footer">
+            <span class="status-pill">Activo</span>
+            <span class="module-cta">Gestionar periodos →</span>
           </div>
         </a>
       </section>
@@ -281,9 +298,11 @@ import { RoleHomeShellComponent } from '../../../shared/components/role-home-she
 })
 export class AdminDashboardComponent implements OnInit, OnDestroy {
   private readonly parametroService = inject(ParametroGeneralService);
-  private subscription?: Subscription;
+  private readonly periodoService = inject(PeriodoAcademicoService);
+  private readonly subscriptions = new Subscription();
 
   private readonly parametros = signal<ParametroGeneral[]>([]);
+  private readonly periodoActivo = signal<PeriodoAcademico | null>(null);
 
   private readonly mapa = computed(() => {
     const map = new Map<string, string>();
@@ -308,19 +327,24 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     return val ? `Cada ${val} resp.` : '—';
   });
 
-  totalParametros = computed(() => {
-    const total = this.parametros().length;
-    return total > 0 ? `${total} reglas` : '—';
-  });
+  periodoActivoNombre = computed(() => this.periodoActivo()?.nombre ?? 'Sin activo');
 
   ngOnInit(): void {
-    this.subscription = this.parametroService.listarParametros().subscribe({
-      next: (lista) => this.parametros.set(lista),
-      error: () => this.parametros.set([])
-    });
+    this.subscriptions.add(
+      this.parametroService.listarParametros().subscribe({
+        next: (lista) => this.parametros.set(lista),
+        error: () => this.parametros.set([])
+      })
+    );
+    this.subscriptions.add(
+      this.periodoService.obtenerPeriodoActivo().subscribe({
+        next: (periodo) => this.periodoActivo.set(periodo),
+        error: () => this.periodoActivo.set(null)
+      })
+    );
   }
 
   ngOnDestroy(): void {
-    this.subscription?.unsubscribe();
+    this.subscriptions.unsubscribe();
   }
 }
