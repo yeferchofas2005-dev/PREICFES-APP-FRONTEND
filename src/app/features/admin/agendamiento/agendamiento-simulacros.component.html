@@ -1,0 +1,481 @@
+<div class="agenda-wrapper">
+  <header class="agenda-header">
+    <div class="header-left">
+      <button type="button" class="btn-back" (click)="volverAlPanel()">← Panel</button>
+      <img src="assets/logo/logo.png" alt="Logo RumboALaU" class="brand-logo" />
+      <div class="brand-text">
+        <h1>Agendamiento de Simulacros</h1>
+        <span>Control de concurrencia por día y nodo</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      @if (user(); as u) {
+        <div class="user-chip">
+          <div class="user-avatar">{{ userInitials() }}</div>
+          <div class="user-info">
+            <span class="user-name">{{ u.nombres }} {{ u.apellidos }}</span>
+            <span class="user-role">Administrador</span>
+          </div>
+        </div>
+      }
+      <button type="button" class="btn-ghost" (click)="cargarTodo()" [disabled]="cargando()">
+        ↻ Recargar
+      </button>
+      <button type="button" class="btn-logout" (click)="cerrarSesion()">⏻ Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="agenda-content">
+    <section class="hero-card" [class.no-period]="!periodoActivo()">
+      <div class="hero-copy">
+        <span class="hero-badge">Épica 02 · HU-06</span>
+        @if (periodoActivo(); as p) {
+          <h2>Programación vigente · Periodo {{ p.nombre }}</h2>
+          <p>
+            Ventana semestral: {{ p.fechaInicio | date: 'dd/MM/yyyy' }} al
+            {{ p.fechaFin | date: 'dd/MM/yyyy' }}. El sistema valida automáticamente
+            <strong>MAX_NODOS_CONCURRENTES_DIA ({{ maxNodosDia() }})</strong> y evita solapamientos.
+          </p>
+        } @else {
+          <h2>Sin periodo académico activo</h2>
+          <p>
+            Activa un periodo académico en la sección de Periodos para poder agendar o crear nuevos
+            simulacros.
+          </p>
+        }
+      </div>
+
+      <div class="hero-actions">
+        <div class="kpi-row">
+          <div class="kpi-pill">
+            <strong>{{ maxNodosDia() }}</strong>
+            <span>Máx. nodos/día</span>
+          </div>
+          <div class="kpi-pill">
+            <strong>{{ duracionDefault() }} min</strong>
+            <span>Duración base</span>
+          </div>
+          <div class="kpi-pill">
+            <strong>{{ totalProgramados() }}</strong>
+            <span>Programados</span>
+          </div>
+        </div>
+
+        <div class="cta-buttons">
+          <button
+            type="button"
+            class="btn-secondary-light"
+            (click)="abrirModalSimulacro()"
+            [disabled]="!periodoActivo()"
+          >
+            + Crear simulacro
+          </button>
+          <button
+            type="button"
+            class="btn-primary-lg"
+            (click)="abrirCrear()"
+            [disabled]="!periodoActivo() || simulacros().length === 0"
+          >
+            + Agendar simulacro
+          </button>
+        </div>
+      </div>
+    </section>
+
+    @if (periodoActivo() && simulacros().length > 0) {
+      <section class="simulacros-strip" aria-label="Simulacros del periodo activo">
+        <div class="strip-title">
+          <strong>Simulacros del periodo:</strong>
+          <span>Por defecto usan {{ duracionDefault() }} min (Parámetros Generales).</span>
+        </div>
+        <div class="simulacro-pills">
+          @for (s of simulacros(); track s.idSimulacro) {
+            <div class="simulacro-pill">
+              <div class="sim-pill-info">
+                <strong>{{ s.nombre }}</strong>
+                <span
+                  class="sim-duration-badge"
+                  [class.custom]="s.tiempoLimiteMinutos !== duracionDefault()"
+                >
+                  {{ s.tiempoLimiteMinutos }} min
+                  {{ s.tiempoLimiteMinutos !== duracionDefault() ? '(Personalizada)' : '(Estándar)' }}
+                </span>
+              </div>
+              <button
+                type="button"
+                class="btn-pill-edit"
+                title="Editar simulacro o cambiar duración"
+                (click)="abrirEditarSimulacro(s)"
+              >
+                ✎
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="filters-bar" aria-label="Filtros de agenda">
+      <div class="filter-field">
+        <label for="f-desde">Desde</label>
+        <input id="f-desde" type="date" [value]="filtroFechaDesde()" (change)="onFechaDesdeChange($event)" />
+      </div>
+      <div class="filter-field">
+        <label for="f-hasta">Hasta</label>
+        <input id="f-hasta" type="date" [value]="filtroFechaHasta()" (change)="onFechaHastaChange($event)" />
+      </div>
+      <div class="filter-field">
+        <label for="f-nodo">Nodo</label>
+        <select id="f-nodo" (change)="onFiltroNodoChange($event)">
+          <option value="">Todos los nodos</option>
+          @for (n of nodos(); track n.idNodo) {
+            <option [value]="n.idNodo">{{ n.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="f-sim">Simulacro</label>
+        <select id="f-sim" (change)="onFiltroSimulacroChange($event)">
+          <option value="">Todos los simulacros</option>
+          @for (s of simulacros(); track s.idSimulacro) {
+            <option [value]="s.idSimulacro">{{ s.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for="f-est">Estado</label>
+        <select id="f-est" [value]="filtroEstado()" (change)="onFiltroEstadoChange($event)">
+          <option value="PROGRAMADO">Programados</option>
+          <option value="CANCELADO">Cancelados</option>
+          <option value="TODOS">Todos</option>
+        </select>
+      </div>
+    </section>
+
+    @if (mensajeExito()) {
+      <div class="alert alert-success" role="status">
+        <span>✓ {{ mensajeExito() }}</span>
+        <button type="button" class="alert-close" (click)="mensajeExito.set('')">×</button>
+      </div>
+    }
+
+    @if (mensajeError()) {
+      <div class="alert alert-error" role="alert">
+        <span>⚠ {{ mensajeError() }}</span>
+        <button type="button" class="alert-close" (click)="mensajeError.set('')">×</button>
+      </div>
+    }
+
+    @if (confirmacionCancelar(); as item) {
+      <div class="confirm-bar" role="region">
+        <div>
+          <strong>
+            ¿Cancelar el agendamiento de "{{ item.nombreNodo }}" el {{ item.fechaProgramada }}?
+          </strong>
+          <span>
+            Esto liberará inmediatamente el cupo de nodo en esa fecha para otro agendamiento.
+          </span>
+        </div>
+        <div class="confirm-actions">
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="confirmacionCancelar.set(null)"
+            [disabled]="procesandoCancelacionId() !== null"
+          >
+            Volver
+          </button>
+          <button
+            type="button"
+            class="btn-danger"
+            (click)="confirmarCancelacion()"
+            [disabled]="procesandoCancelacionId() !== null"
+          >
+            {{ procesandoCancelacionId() !== null ? 'Cancelando...' : 'Sí, cancelar' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (cargando()) {
+      <section class="state-card">
+        <p>Cargando programación de simulacros...</p>
+      </section>
+    } @else if (agendamientos().length === 0) {
+      <section class="state-card">
+        <p>No hay agendamientos registrados con los filtros actuales.</p>
+      </section>
+    } @else {
+      <section class="agenda-list">
+        @for (item of agendamientos(); track item.idAgendamiento) {
+          <article class="agenda-row" [class.cancelled]="item.estado === 'CANCELADO'">
+            <div class="date-col">
+              <span class="date-day">{{ item.fechaProgramada | date: 'dd MMM yyyy' }}</span>
+              <span class="date-hours">{{ item.horaInicio.slice(0, 5) }} – {{ item.horaFin.slice(0, 5) }}</span>
+            </div>
+
+            <div class="info-col">
+              <div class="title-line">
+                <h3>{{ item.nombreSimulacro }}</h3>
+                <span class="status-pill" [class.status-cancelled]="item.estado === 'CANCELADO'">
+                  {{ item.estado === 'PROGRAMADO' ? 'Programado' : 'Cancelado' }}
+                </span>
+              </div>
+              <p class="node-line">
+                <strong>{{ item.nombreNodo }}</strong>
+                @if (item.localidadNodo) {
+                  <span>· {{ item.localidadNodo }}</span>
+                }
+                @if (item.nombrePeriodo) {
+                  <span>· Periodo {{ item.nombrePeriodo }}</span>
+                }
+              </p>
+              @if (item.observacion) {
+                <p class="obs-line">{{ item.observacion }}</p>
+              }
+            </div>
+
+            <div class="actions-col">
+              @if (item.estado === 'PROGRAMADO') {
+                <button type="button" class="btn-secondary" (click)="abrirEditar(item)">
+                  ✎ Reprogramar
+                </button>
+                <button type="button" class="btn-warn" (click)="solicitarCancelar(item)">
+                  Cancelar
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </section>
+    }
+  </main>
+
+  @if (modalAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModal()">
+      <div class="modal-card modal-lg" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>{{ editandoItem() ? 'Reprogramar agendamiento' : 'Agendar simulacro por día y nodos' }}</h3>
+          <button type="button" class="modal-close" (click)="cerrarModal()">×</button>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="guardarAgendamiento()" class="modal-form">
+          @if (modalError()) {
+            <div class="alert alert-error" role="alert">
+              <span>⚠ {{ modalError() }}</span>
+            </div>
+          }
+
+          <div class="field">
+            <label for="ag-sim">Simulacro</label>
+            <select id="ag-sim" formControlName="idSimulacro" (change)="onSimulacroOHoraInicioChange()">
+              @for (s of simulacros(); track s.idSimulacro) {
+                <option [value]="s.idSimulacro">
+                  {{ s.nombre }} ({{ s.tiempoLimiteMinutos }} min)
+                </option>
+              }
+            </select>
+            <small class="field-hint">
+              Hora fin sugerida con base en {{ obtenerDuracionSimulacroSeleccionado() }} min.
+            </small>
+          </div>
+
+          <div class="form-row-3">
+            <div class="field">
+              <label for="ag-fecha">Fecha programada</label>
+              <input
+                id="ag-fecha"
+                type="date"
+                formControlName="fechaProgramada"
+                (change)="onFechaModalChange($event)"
+              />
+            </div>
+            <div class="field">
+              <label for="ag-hi">Hora inicio</label>
+              <input
+                id="ag-hi"
+                type="time"
+                formControlName="horaInicio"
+                (change)="onSimulacroOHoraInicioChange()"
+              />
+            </div>
+            <div class="field">
+              <label for="ag-hf">Hora fin</label>
+              <input id="ag-hf" type="time" formControlName="horaFin" />
+            </div>
+          </div>
+
+          @if (form.errors?.['rangoHorarioInvalido']) {
+            <small class="field-error">
+              La hora de inicio debe ser estrictamente anterior a la hora de fin.
+            </small>
+          }
+
+          @if (cargandoDisponibilidad()) {
+            <div class="availability-box">Consultando ocupación de nodos para la fecha...</div>
+          } @else if (disponibilidad(); as disp) {
+            <div class="availability-box" [class.full]="disp.cuposDisponibles === 0">
+              <div class="avail-head">
+                <strong>
+                  Disponibilidad {{ disp.fecha | date: 'dd/MM/yyyy' }}:
+                  {{ disp.cuposDisponibles }} de {{ disp.maxNodosConcurrentesDia }} cupo(s) libre(s)
+                </strong>
+              </div>
+              @if (disp.nodosOcupados.length > 0) {
+                <p class="avail-occupied">
+                  Nodos que ya ocupan esta fecha: <strong>{{ nodosOcupadosNombres() }}</strong>
+                </p>
+              } @else {
+                <p class="avail-occupied">Sin nodos ocupando esta fecha todavía.</p>
+              }
+            </div>
+          }
+
+          <div class="field">
+            <label>
+              {{ editandoItem() ? 'Nodo asignado' : 'Nodos participantes (selecciona 1 o varios)' }}
+            </label>
+            <div class="nodos-grid">
+              @for (n of nodos(); track n.idNodo) {
+                <button
+                  type="button"
+                  class="nodo-chip"
+                  [class.selected]="esNodoSeleccionado(n.idNodo)"
+                  [class.occupied]="esNodoOcupadoEnFecha(n.idNodo)"
+                  (click)="toggleNodo(n.idNodo)"
+                >
+                  <span class="nodo-name">{{ n.nombre }}</span>
+                  <span class="nodo-loc">{{ n.localidad || 'Sin localidad' }}</span>
+                  @if (esNodoOcupadoEnFecha(n.idNodo)) {
+                    <span class="nodo-tag-busy">Ya agendado este día</span>
+                  }
+                </button>
+              }
+            </div>
+            @if (excedeCuposEnVista()) {
+              <small class="field-error">
+                La selección supera el máximo de {{ maxNodosDia() }} nodo(s) concurrente(s) para esta fecha.
+              </small>
+            }
+          </div>
+
+          <div class="field">
+            <label for="ag-obs">Observación (opcional)</label>
+            <textarea id="ag-obs" rows="2" formControlName="observacion" maxlength="500"></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="cerrarModal()" [disabled]="guardando()">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="guardando() || form.invalid || nodosSeleccionados().length === 0"
+            >
+              {{ guardando() ? 'Guardando...' : editandoItem() ? 'Guardar cambios' : 'Agendar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (modalSimulacroAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModalSimulacro()">
+      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>
+            {{
+              editandoSimulacro()
+                ? 'Actualizar simulacro'
+                : 'Nuevo simulacro en periodo ' + (periodoActivo()?.nombre ?? '')
+            }}
+          </h3>
+          <button type="button" class="modal-close" (click)="cerrarModalSimulacro()">×</button>
+        </div>
+
+        <form [formGroup]="simulacroForm" (ngSubmit)="guardarSimulacroRapido()" class="modal-form">
+          @if (modalError()) {
+            <div class="alert alert-error" role="alert">
+              <span>⚠ {{ modalError() }}</span>
+            </div>
+          }
+
+          <div class="field">
+            <label for="sim-nombre">Nombre del simulacro</label>
+            <input
+              id="sim-nombre"
+              type="text"
+              formControlName="nombre"
+              placeholder="Ej. Simulacro General #2"
+              maxlength="200"
+            />
+          </div>
+
+          <div class="duration-box">
+            @if (!simulacroForm.controls.personalizarDuracion.value) {
+              <div class="duration-default-info">
+                <span class="duration-tag">Parámetro general</span>
+                <p>
+                  Usará automáticamente <strong>{{ duracionDefault() }} minutos</strong>
+                  (<code>DURACION_SIMULACRO_MINUTOS</code>).
+                </p>
+              </div>
+            }
+
+            <label class="checkbox-row" for="sim-personalizar">
+              <input
+                id="sim-personalizar"
+                type="checkbox"
+                formControlName="personalizarDuracion"
+                (change)="onPersonalizarDuracionChange()"
+              />
+              <span>Definir un tiempo diferente al de Parámetros Generales</span>
+            </label>
+
+            @if (simulacroForm.controls.personalizarDuracion.value) {
+              <div class="field custom-duration-field">
+                <label for="sim-duracion">Duración personalizada (minutos)</label>
+                <input id="sim-duracion" type="number" formControlName="tiempoLimiteMinutos" min="1" />
+                <small class="field-hint">
+                  Si desmarcas la casilla, volverá a tomar {{ duracionDefault() }} min de Parámetros Generales.
+                </small>
+              </div>
+            }
+          </div>
+
+          <div class="field">
+            <label for="sim-desc">Descripción (opcional)</label>
+            <textarea id="sim-desc" rows="2" formControlName="descripcion" maxlength="1000"></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="cerrarModalSimulacro()"
+              [disabled]="guardandoSimulacro()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="guardandoSimulacro() || simulacroForm.invalid"
+            >
+              {{
+                guardandoSimulacro()
+                  ? 'Guardando...'
+                  : editandoSimulacro()
+                    ? 'Guardar cambios'
+                    : 'Crear simulacro'
+              }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

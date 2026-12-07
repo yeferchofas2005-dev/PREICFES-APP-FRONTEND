@@ -100,6 +100,21 @@ import { RoleHomeShellComponent } from '../../../shared/components/role-home-she
             <span class="module-cta">Gestionar periodos →</span>
           </div>
         </a>
+
+        <a routerLink="/admin/agendamiento" class="module-card module-card-gold">
+          <div class="card-head">
+            <div class="module-icon icon-settings">🗓</div>
+            <span class="module-tag">Épica 02 · HU-06</span>
+          </div>
+          <h4>Agendamiento de Simulacros</h4>
+          <p>
+            Programa simulacros por fecha, horario y nodos controlando el límite diario de concurrencia y evitando solapamientos.
+          </p>
+          <div class="card-footer">
+            <span class="status-pill">Activo</span>
+            <span class="module-cta">Agendar simulacros →</span>
+          </div>
+        </a>
       </section>
     </app-role-home-shell>
   `,

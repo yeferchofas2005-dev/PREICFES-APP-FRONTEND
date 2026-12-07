@@ -77,6 +77,13 @@ export const routes: Routes = [
           import('./features/admin/periodos/periodos-academicos.component').then(
             m => m.PeriodosAcademicosComponent
           )
+      },
+      {
+        path: 'agendamiento',
+        loadComponent: () =>
+          import('./features/admin/agendamiento/agendamiento-simulacros.component').then(
+            m => m.AgendamientoSimulacrosComponent
+          )
       }
     ]
   },
