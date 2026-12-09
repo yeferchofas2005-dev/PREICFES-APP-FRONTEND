@@ -14,12 +14,14 @@ import { Subscription } from 'rxjs';
 import {
   AgendamientoCatalogos,
   AgendamientoItem,
+  CalendarioCatalogos,
   DisponibilidadFecha,
   EstadoAgendamiento,
   SimulacroResumen
 } from '../../../core/models/agendamiento.models';
 import { AgendamientoService } from '../../../core/services/agendamiento.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { CalendarioSimulacrosComponent } from '../../calendario/calendario-simulacros.component';
 
 function rangoHorarioValidoValidator(): ValidatorFn {
   return (group: AbstractControl): ValidationErrors | null => {
@@ -33,7 +35,7 @@ function rangoHorarioValidoValidator(): ValidatorFn {
 @Component({
   selector: 'app-agendamiento-simulacros',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, CalendarioSimulacrosComponent],
   templateUrl: './agendamiento-simulacros.component.html',
   styleUrl: './agendamiento-simulacros.component.css'
 })
@@ -73,6 +75,7 @@ export class AgendamientoSimulacrosComponent implements OnInit, OnDestroy {
   filtroSimulacroId = signal<number | null>(null);
   filtroFechaDesde = signal('');
   filtroFechaHasta = signal('');
+  vistaAgenda = signal<'CALENDARIO' | 'LISTA'>('CALENDARIO');
 
   mensajeExito = signal('');
   mensajeError = signal('');
@@ -83,6 +86,15 @@ export class AgendamientoSimulacrosComponent implements OnInit, OnDestroy {
   periodoActivo = computed(() => this.catalogos()?.periodoActivo ?? null);
   simulacros = computed(() => this.catalogos()?.simulacros ?? []);
   nodos = computed(() => this.catalogos()?.nodos ?? []);
+
+  calendarioCatalogosAdmin = computed<CalendarioCatalogos | null>(() => {
+    const cats = this.catalogos();
+    if (!cats) return null;
+    return {
+      ...cats,
+      periodos: cats.periodoActivo ? [cats.periodoActivo] : []
+    };
+  });
 
   totalProgramados = computed(
     () => this.agendamientos().filter((a) => a.estado === 'PROGRAMADO').length

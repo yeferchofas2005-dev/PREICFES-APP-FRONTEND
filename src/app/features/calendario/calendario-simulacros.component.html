@@ -1,0 +1,502 @@
+<div class="cal-wrapper" [class.embedded]="embedded()">
+  @if (!embedded()) {
+    <header class="cal-header">
+      <div class="header-left">
+        <button type="button" class="btn-back" (click)="volverAlPanel()">← Panel</button>
+        <img src="assets/logo/logo.png" alt="Logo RumboALaU" class="brand-logo" />
+        <div class="brand-text">
+          <div class="title-with-badge">
+            <h1>Calendario de Simulacros</h1>
+            <span class="readonly-badge">Solo lectura</span>
+          </div>
+          <span>
+            Programación oficial de nodos ·
+            @if (miNodoNombre(); as nodo) {
+              Mi nodo: <strong>{{ nodo }}</strong>
+            } @else {
+              Todos los nodos
+            }
+          </span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        @if (user(); as u) {
+          <div class="user-chip">
+            <div class="user-avatar">{{ userInitials() }}</div>
+            <div class="user-info">
+              <span class="user-name">{{ u.nombres }} {{ u.apellidos }}</span>
+              <span class="user-role">{{ rolLabel() }}</span>
+            </div>
+          </div>
+        }
+        <button type="button" class="btn-ghost" (click)="cargarDatos()" [disabled]="cargando()">
+          ↻ Recargar
+        </button>
+        <button type="button" class="btn-logout" (click)="cerrarSesion()">⏻ Cerrar sesión</button>
+      </div>
+    </header>
+  }
+
+  <main class="cal-content" [class.embedded-content]="embedded()">
+    <section class="gcal-toolbar">
+      <div class="gcal-nav-left">
+        <button type="button" class="btn-hoy" (click)="irAHoy()">Hoy</button>
+        <div class="nav-arrows">
+          <button type="button" class="btn-arrow" aria-label="Anterior" (click)="navegar(-1)">‹</button>
+          <button type="button" class="btn-arrow" aria-label="Siguiente" (click)="navegar(1)">›</button>
+        </div>
+        <h2 class="range-title">{{ tituloRangoActual() }}</h2>
+      </div>
+
+      <div class="gcal-view-switcher" role="tablist" aria-label="Modo de vista del calendario">
+        <button
+          type="button"
+          class="view-tab"
+          [class.active]="vista() === 'DIA'"
+          (click)="cambiarVista('DIA')"
+        >
+          Día
+        </button>
+        <button
+          type="button"
+          class="view-tab"
+          [class.active]="vista() === 'MES'"
+          (click)="cambiarVista('MES')"
+        >
+          Mes
+        </button>
+        <button
+          type="button"
+          class="view-tab"
+          [class.active]="vista() === 'ANIO'"
+          (click)="cambiarVista('ANIO')"
+        >
+          Año
+        </button>
+        <button
+          type="button"
+          class="view-tab"
+          [class.active]="vista() === 'PERIODO'"
+          (click)="cambiarVista('PERIODO')"
+        >
+          Periodo
+        </button>
+      </div>
+    </section>
+
+    @if (!hideFilterBar()) {
+      <section class="filters-bar">
+        @if (!hideNodeFilters() && miNodoId() !== null) {
+          <div class="quick-node-toggle">
+            <button
+              type="button"
+              class="toggle-chip"
+              [class.active]="!soloMiNodo() && filtroNodoId() === null"
+              (click)="toggleSoloMiNodo(false)"
+            >
+              Todos los nodos
+            </button>
+            <button
+              type="button"
+              class="toggle-chip mine"
+              [class.active]="soloMiNodo()"
+              (click)="toggleSoloMiNodo(true)"
+            >
+              ★ Solo mi nodo
+            </button>
+          </div>
+        }
+
+        @if (!hideNodeFilters()) {
+          <div class="filter-field">
+            <label for="cal-nodo">Nodo</label>
+            <select id="cal-nodo" [value]="filtroNodoId() ?? ''" (change)="onFiltroNodoChange($event)">
+              <option value="">Todos los nodos</option>
+              @for (n of nodos(); track n.idNodo) {
+                <option [value]="n.idNodo">{{ n.nombre }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="filter-field">
+          <label for="cal-sim">Simulacro</label>
+          <select id="cal-sim" [value]="filtroSimulacroId() ?? ''" (change)="onFiltroSimulacroChange($event)">
+            <option value="">Todos los simulacros</option>
+            @for (s of simulacros(); track s.idSimulacro) {
+              <option [value]="s.idSimulacro">{{ s.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="cal-per">Periodo</label>
+          <select id="cal-per" [value]="filtroPeriodoId() ?? ''" (change)="onFiltroPeriodoChange($event)">
+            <option value="">Todos los periodos</option>
+            @for (p of periodos(); track p.idPeriodo) {
+              <option [value]="p.idPeriodo">
+                {{ p.nombre }} {{ p.activo ? '(Activo)' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+
+        @if (!hideEstadoFilter()) {
+          <div class="filter-field">
+            <label for="cal-est">Estado</label>
+            <select id="cal-est" [value]="filtroEstado()" (change)="onFiltroEstadoChange($event)">
+              <option value="PROGRAMADO">Programados</option>
+              <option value="CANCELADO">Cancelados</option>
+              <option value="TODOS">Todos</option>
+            </select>
+          </div>
+        }
+      </section>
+    }
+
+    <div class="legend-strip">
+      <span class="legend-item">
+        <span class="dot dot-mine"></span> Mi nodo
+      </span>
+      @if (!hideNodeFilters()) {
+        <span class="legend-item">
+          <span class="dot dot-other"></span> Otros nodos
+        </span>
+      }
+      <span class="legend-item">
+        <span class="dot dot-weekend"></span> Fin de semana
+      </span>
+      <span class="legend-note">
+        Duración base: <strong>{{ duracionDefault() }} min</strong> · Tope concurrencia:
+        <strong>{{ maxNodosDia() }} nodos/día</strong> · Haz clic en cualquier simulacro para ver detalles.
+      </span>
+    </div>
+
+    @if (mensajeError()) {
+      <div class="alert alert-error" role="alert">
+        <span>⚠ {{ mensajeError() }}</span>
+        <button type="button" class="alert-close" (click)="mensajeError.set('')">×</button>
+      </div>
+    }
+
+    @if (cargando()) {
+      <section class="state-card">
+        <p>Cargando calendario oficial de simulacros...</p>
+      </section>
+    } @else {
+      @if (vista() === 'DIA') {
+        <section class="day-view-card">
+          <div class="day-view-summary">
+            <div>
+              <strong>{{ bloquesDia().length }} simulacro(s)</strong> en esta fecha
+              @if (maxSimultaneosDiaActual() > 1) {
+                <span class="parallel-badge">
+                  ⚡ Hasta {{ maxSimultaneosDiaActual() }} nodos simultáneos en la misma franja
+                </span>
+              }
+            </div>
+            <span class="day-hint">Los simulacros con horario coincidente se muestran lado a lado.</span>
+          </div>
+
+          <div class="day-timeline-grid">
+            <div class="hours-gutter">
+              @for (h of rangoHorasDia().horas; track h) {
+                <div class="hour-label">{{ formatearHoraNumero(h) }}</div>
+              }
+            </div>
+
+            <div class="day-canvas" [style.height.px]="rangoHorasDia().alturaPx">
+              @for (h of rangoHorasDia().horas; track h) {
+                <div class="hour-line"></div>
+              }
+
+              @for (b of bloquesDia(); track b.item.idAgendamiento) {
+                <button
+                  type="button"
+                  class="day-event-block"
+                  [class.mi-nodo]="b.esMiNodo"
+                  [class.cancelled]="b.item.estado === 'CANCELADO'"
+                  [style.top.px]="b.topPx"
+                  [style.height.px]="b.heightPx"
+                  [style.left.%]="b.leftPct"
+                  [style.width.%]="b.widthPct"
+                  [style.--event-color]="b.colorHex"
+                  (click)="abrirDetalleEvento(b.item, $event)"
+                >
+                  <div class="ev-top-row">
+                    <span class="ev-time">
+                      {{ formatearHora(b.item.horaInicio) }} – {{ formatearHora(b.item.horaFin) }}
+                    </span>
+                    @if (b.esMiNodo) {
+                      <span class="ev-mine-tag">★ Mi nodo</span>
+                    }
+                  </div>
+                  <strong class="ev-node">{{ b.item.nombreNodo }}</strong>
+                  <span class="ev-sim">{{ b.item.nombreSimulacro }}</span>
+                  @if (b.totalLanes > 1) {
+                    <span class="ev-parallel-note">{{ b.totalLanes }} en paralelo</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        </section>
+      }
+
+      @if (vista() === 'MES') {
+        <section class="month-grid-card">
+          <div class="month-weekdays">
+            @for (dia of diasSemana; track dia) {
+              <div class="weekday-head">{{ dia }}</div>
+            }
+          </div>
+
+          <div class="month-cells">
+            @for (celda of celdasMes(); track celda.fechaIso) {
+              <div
+                class="month-cell"
+                [class.outside]="!celda.esMesActual"
+                [class.weekend]="celda.esFinDeSemana"
+                [class.today]="celda.esHoy"
+                (click)="abrirDia(celda.fechaIso)"
+              >
+                <div class="cell-head">
+                  <button
+                    type="button"
+                    class="day-number"
+                    [class.today-pill]="celda.esHoy"
+                    (click)="abrirDia(celda.fechaIso); $event.stopPropagation()"
+                  >
+                    {{ celda.diaNumero }}
+                  </button>
+                  @if (celda.maxSimultaneos > 1) {
+                    <span class="cell-parallel-pill" title="Nodos simultáneos a la misma hora">
+                      ⚡ {{ celda.maxSimultaneos }}
+                    </span>
+                  }
+                </div>
+
+                <div class="cell-events">
+                  @for (ev of celda.eventos.slice(0, 3); track ev.idAgendamiento) {
+                    <button
+                      type="button"
+                      class="month-event-chip"
+                      [class.mi-nodo]="esMiNodo(ev)"
+                      [class.cancelled]="ev.estado === 'CANCELADO'"
+                      [style.--event-color]="colorParaNodo(ev.idNodo)"
+                      (click)="abrirDetalleEvento(ev, $event)"
+                    >
+                      <span class="chip-hour">{{ formatearHora(ev.horaInicio) }}</span>
+                      <span class="chip-node">{{ ev.nombreNodo }}</span>
+                    </button>
+                  }
+                  @if (celda.eventos.length > 3) {
+                    <button
+                      type="button"
+                      class="more-events-btn"
+                      (click)="abrirDia(celda.fechaIso); $event.stopPropagation()"
+                    >
+                      +{{ celda.eventos.length - 3 }} más
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (vista() === 'ANIO') {
+        <section class="year-grid">
+          @for (mes of mesesAnio(); track mes.mesIndex) {
+            <article class="mini-month-card">
+              <button
+                type="button"
+                class="mini-month-title"
+                (click)="abrirMes(anioActual(), mes.mesIndex)"
+              >
+                {{ mes.nombreMes }}
+              </button>
+
+              <div class="mini-weekdays">
+                @for (d of diasSemanaIniciales; track $index) {
+                  <span>{{ d }}</span>
+                }
+              </div>
+
+              <div class="mini-days">
+                @for (dia of mes.celdas; track dia.fechaIso) {
+                  <button
+                    type="button"
+                    class="mini-day"
+                    [class.outside]="!dia.esMesActual"
+                    [class.today]="dia.esHoy"
+                    [class.has-events]="dia.totalEventos > 0 && !dia.incluyeMiNodo"
+                    [class.has-mine]="dia.incluyeMiNodo"
+                    [title]="
+                      dia.totalEventos > 0
+                        ? dia.fechaIso + ': ' + dia.totalEventos + ' simulacro(s)'
+                        : dia.fechaIso
+                    "
+                    (click)="abrirDia(dia.fechaIso)"
+                  >
+                    {{ dia.diaNumero }}
+                  </button>
+                }
+              </div>
+            </article>
+          }
+        </section>
+      }
+
+      @if (vista() === 'PERIODO') {
+        <section class="period-view">
+          @if (periodoVistaSeleccionado(); as p) {
+            <div class="period-banner">
+              <div>
+                <span class="period-chip">{{ p.activo ? 'Periodo activo' : 'Periodo histórico' }}</span>
+                <h3>{{ p.nombre }} · {{ p.fechaInicio | date: 'dd/MM/yyyy' }} al {{ p.fechaFin | date: 'dd/MM/yyyy' }}</h3>
+              </div>
+              <strong>{{ eventosFiltrados().length }} agendamiento(s)</strong>
+            </div>
+          }
+
+          @if (gruposPeriodo().length === 0) {
+            <section class="state-card">
+              <p>No hay simulacros programados en este periodo con los filtros actuales.</p>
+            </section>
+          } @else {
+            <div class="period-groups">
+              @for (grupo of gruposPeriodo(); track grupo.fechaIso) {
+                <article class="period-day-card" [class.weekend]="grupo.esFinDeSemana">
+                  <div class="period-day-head">
+                    <div>
+                      <h4>{{ grupo.fechaIso | date: 'EEEE, dd MMMM yyyy' }}</h4>
+                      @if (grupo.maxSimultaneos > 1) {
+                        <span class="parallel-badge">
+                          ⚡ {{ grupo.maxSimultaneos }} nodos simultáneos
+                        </span>
+                      }
+                    </div>
+                    <button type="button" class="btn-view-day" (click)="abrirDia(grupo.fechaIso)">
+                      Ver línea de tiempo →
+                    </button>
+                  </div>
+
+                  <div class="period-events-grid">
+                    @for (ev of grupo.eventos; track ev.idAgendamiento) {
+                      <button
+                        type="button"
+                        class="period-event-tile"
+                        [class.mi-nodo]="esMiNodo(ev)"
+                        [class.cancelled]="ev.estado === 'CANCELADO'"
+                        [style.--event-color]="colorParaNodo(ev.idNodo)"
+                        (click)="abrirDetalleEvento(ev, $event)"
+                      >
+                        <div class="tile-top">
+                          <span class="tile-hours">
+                            {{ formatearHora(ev.horaInicio) }} – {{ formatearHora(ev.horaFin) }}
+                          </span>
+                          @if (esMiNodo(ev)) {
+                            <span class="ev-mine-tag">★ Mi nodo</span>
+                          }
+                        </div>
+                        <strong>{{ ev.nombreNodo }}</strong>
+                        <span class="tile-sim">{{ ev.nombreSimulacro }}</span>
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+  </main>
+
+  @if (eventoSeleccionado(); as sel) {
+    <div class="modal-backdrop" (click)="cerrarDetalle()">
+      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <div class="modal-header-text">
+            <span class="modal-ro-tag">Programación oficial · Solo lectura</span>
+            <h3>{{ sel.nombreSimulacro }}</h3>
+          </div>
+          <button type="button" class="modal-close" (click)="cerrarDetalle()">×</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Fecha</span>
+              <strong>{{ sel.fechaProgramada | date: 'dd/MM/yyyy' }}</strong>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Horario</span>
+              <strong>
+                {{ formatearHora(sel.horaInicio) }} – {{ formatearHora(sel.horaFin) }}
+                ({{ sel.tiempoLimiteMinutos }} min)
+              </strong>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Nodo</span>
+              <strong>
+                {{ sel.nombreNodo }}
+                @if (esMiNodo(sel)) {
+                  <span class="ev-mine-tag">★ Mi nodo</span>
+                }
+              </strong>
+              @if (sel.localidadNodo) {
+                <small>{{ sel.localidadNodo }}</small>
+              }
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Periodo y Estado</span>
+              <strong>
+                {{ sel.nombrePeriodo || 'Sin periodo' }} ·
+                {{ sel.estado === 'PROGRAMADO' ? 'Programado' : 'Cancelado' }}
+              </strong>
+            </div>
+          </div>
+
+          @if (sel.observacion) {
+            <div class="detail-obs">
+              <span class="detail-label">Observación oficial</span>
+              <p>{{ sel.observacion }}</p>
+            </div>
+          }
+
+          @if (coincidentesSeleccionado().length > 0) {
+            <div class="detail-parallel-box">
+              <strong>
+                Otros nodos programados en horario coincidente ({{ coincidentesSeleccionado().length }}):
+              </strong>
+              <ul>
+                @for (otro of coincidentesSeleccionado(); track otro.idAgendamiento) {
+                  <li>
+                    <strong>{{ otro.nombreNodo }}</strong> · {{ otro.nombreSimulacro }}
+                    ({{ formatearHora(otro.horaInicio) }} – {{ formatearHora(otro.horaFin) }})
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <p class="readonly-footer-note">
+            Los coordinadores y profesores consultan este calendario en modo solo lectura; solo el
+            Administrador puede modificar la agenda oficial.
+          </p>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="verDiaDeEventoSeleccionado()">
+              Ver día en línea de tiempo
+            </button>
+            <button type="button" class="btn-primary" (click)="cerrarDetalle()">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

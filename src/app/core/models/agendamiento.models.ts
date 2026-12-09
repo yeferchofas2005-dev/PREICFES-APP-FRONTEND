@@ -25,6 +25,14 @@ export interface AgendamientoCatalogos {
   duracionSimulacroMinutos: number;
 }
 
+export interface CalendarioCatalogos extends AgendamientoCatalogos {
+  periodos: PeriodoAcademico[];
+}
+
+export interface CalendarioFiltro extends AgendamientoFiltro {
+  idPeriodo?: number | null;
+}
+
 export interface DisponibilidadFecha {
   fecha: string;
   maxNodosConcurrentesDia: number;

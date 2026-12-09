@@ -378,3 +378,42 @@ tbody tr:nth-child(even):hover {
     background: #ffd95a;
     transform: translateY(-1px);
 }
+
+.calendar-loading {
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.next-exam-banner {
+    background: linear-gradient(135deg, #ffffff 0%, #eef4ff 100%);
+    border: 1px solid #c7d6fb;
+    border-left: 5px solid #f4c430;
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 4px 14px rgba(31, 42, 99, 0.06);
+}
+
+.next-badge {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+}
+
+.next-exam-banner h3 {
+    margin: 0.35rem 0 0.25rem;
+    font-size: 1.08rem;
+    color: #1f2a63;
+}
+
+.next-exam-banner p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #334155;
+    text-transform: capitalize;
+}

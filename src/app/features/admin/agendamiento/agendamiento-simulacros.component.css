@@ -756,6 +756,60 @@ button:disabled {
   margin-top: 0.15rem;
 }
 
+.agenda-view-bar {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 0.85rem 1.2rem;
+  border: 1px solid #e6ebf5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.agenda-view-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.agenda-view-info strong {
+  font-size: 0.94rem;
+  color: #1f2a63;
+}
+
+.agenda-view-info span {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.agenda-view-tabs {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 0.25rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+.agenda-view-tab {
+  background: transparent;
+  border: none;
+  padding: 0.42rem 0.9rem;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+}
+
+.agenda-view-tab.active {
+  background: #2f5fd0;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(47, 95, 208, 0.25);
+}
+
 .modal-actions {
   display: flex;
   justify-content: flex-end;

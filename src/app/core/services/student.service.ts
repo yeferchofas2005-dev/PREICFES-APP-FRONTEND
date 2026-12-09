@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { AgendamientoItem } from '../models/agendamiento.models';
 import { EstudianteResumen, SimulacroEstudiante, EstudianteEstadisticas } from '../models/student.models';
 
 @Injectable({
@@ -21,5 +22,9 @@ export class StudentService {
 
   getEstadisticas(): Observable<EstudianteEstadisticas> {
     return this.http.get<EstudianteEstadisticas>(`${this.apiUrl}/estadisticas`);
+  }
+
+  getCalendario(): Observable<AgendamientoItem[]> {
+    return this.http.get<AgendamientoItem[]>(`${this.apiUrl}/calendario`);
   }
 }

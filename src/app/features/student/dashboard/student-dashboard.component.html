@@ -53,6 +53,40 @@
         }
     </section>
 
+    <!-- CALENDARIO DE SIMULACROS DEL ESTUDIANTE -->
+    <section class="section">
+        <div class="section-header">
+            <h2>Mi calendario de simulacros</h2>
+            <div class="section-line"></div>
+        </div>
+
+        @if (isLoadingCalendario()) {
+            <p class="calendar-loading">Cargando calendario de tu nodo...</p>
+        } @else {
+            @if (proximoSimulacro(); as prox) {
+                <div class="next-exam-banner">
+                    <div>
+                        <span class="next-badge">Próxima fecha programada</span>
+                        <h3>{{ prox.nombreSimulacro }}</h3>
+                        <p>
+                            📅 {{ prox.fechaProgramada | date:'dd/MM/yyyy' }} ·
+                            ⏰ {{ prox.horaInicio.slice(0, 5) }} – {{ prox.horaFin.slice(0, 5) }} ·
+                            🏫 <strong>{{ prox.nombreNodo }}</strong>
+                        </p>
+                    </div>
+                </div>
+            }
+
+            <app-calendario-simulacros
+                [embedded]="true"
+                [hideNodeFilters]="true"
+                [hideEstadoFilter]="true"
+                [externalCatalogos]="calendarioCatalogosEstudiante()"
+                [externalEventos]="calendario()"
+            />
+        }
+    </section>
+
     <!-- LISTA DE SIMULACROS -->
     <section class="section">
         <div class="section-header">

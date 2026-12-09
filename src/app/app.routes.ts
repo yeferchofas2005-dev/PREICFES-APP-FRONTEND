@@ -17,10 +17,22 @@ export const routes: Routes = [
     path: 'profesor',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['PROFESOR'] },
-    loadComponent: () =>
-      import('./features/profesor/dashboard/profesor-dashboard.component').then(
-        m => m.ProfesorDashboardComponent
-      )
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/profesor/dashboard/profesor-dashboard.component').then(
+            m => m.ProfesorDashboardComponent
+          )
+      },
+      {
+        path: 'calendario',
+        loadComponent: () =>
+          import('./features/calendario/calendario-simulacros.component').then(
+            m => m.CalendarioSimulacrosComponent
+          )
+      }
+    ]
   },
   {
     path: 'coordinador',
@@ -40,6 +52,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/users/user-management.component').then(
             m => m.UserManagementComponent
+          )
+      },
+      {
+        path: 'calendario',
+        loadComponent: () =>
+          import('./features/calendario/calendario-simulacros.component').then(
+            m => m.CalendarioSimulacrosComponent
           )
       }
     ]
@@ -83,6 +102,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/agendamiento/agendamiento-simulacros.component').then(
             m => m.AgendamientoSimulacrosComponent
+          )
+      },
+      {
+        path: 'calendario',
+        loadComponent: () =>
+          import('./features/calendario/calendario-simulacros.component').then(
+            m => m.CalendarioSimulacrosComponent
           )
       }
     ]

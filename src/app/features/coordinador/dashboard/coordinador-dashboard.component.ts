@@ -19,6 +19,13 @@ import { RoleHomeShellComponent } from '../../../shared/components/role-home-she
           <p>Gestionar cuentas de profesores voluntarios y estudiantes vinculados a tu nodo operativo.</p>
           <span class="module-cta">Gestionar usuarios del nodo →</span>
         </a>
+
+        <a routerLink="/coordinador/calendario" class="module-card">
+          <span class="module-tag">Épica 02 · HU-07</span>
+          <h3>Calendario de Simulacros</h3>
+          <p>Consultar la programación oficial por día, mes, año o periodo para tu nodo y los demás nodos.</p>
+          <span class="module-cta">Consultar calendario (solo lectura) →</span>
+        </a>
       </section>
     </app-role-home-shell>
   `,
