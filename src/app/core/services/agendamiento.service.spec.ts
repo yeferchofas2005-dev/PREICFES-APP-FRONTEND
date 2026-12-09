@@ -88,4 +88,25 @@ describe('AgendamientoService', () => {
     expect(simPutReq.request.method).toBe('PUT');
     simPutReq.flush({});
   });
+
+  it('debe consultar catalogos y eventos de calendario en solo lectura', () => {
+    service.obtenerCatalogosCalendario().subscribe();
+    const catCalReq = httpMock.expectOne('/api/profesor/calendario-simulacros/catalogos');
+    expect(catCalReq.request.method).toBe('GET');
+    catCalReq.flush({
+      periodoActivo: null,
+      periodos: [],
+      simulacros: [],
+      nodos: [],
+      maxNodosConcurrentesDia: 3,
+      duracionSimulacroMinutos: 240
+    });
+
+    service.listarCalendario({ idPeriodo: 1, estado: 'PROGRAMADO' }).subscribe();
+    const listCalReq = httpMock.expectOne(
+      '/api/profesor/calendario-simulacros?idPeriodo=1&estado=PROGRAMADO'
+    );
+    expect(listCalReq.request.method).toBe('GET');
+    listCalReq.flush([]);
+  });
 });
