@@ -115,6 +115,21 @@ import { RoleHomeShellComponent } from '../../../shared/components/role-home-she
             <span class="module-cta">Agendar simulacros →</span>
           </div>
         </a>
+
+        <a routerLink="/admin/calendario" class="module-card module-card-primary">
+          <div class="card-head">
+            <div class="module-icon icon-users">📆</div>
+            <span class="module-tag">Épica 02 · HU-07</span>
+          </div>
+          <h4>Calendario de Simulacros</h4>
+          <p>
+            Visualiza la programación completa de todos los nodos en formato Día, Mes, Año y Periodo con vista paralela de horarios.
+          </p>
+          <div class="card-footer">
+            <span class="status-pill">Activo</span>
+            <span class="module-cta">Abrir calendario →</span>
+          </div>
+        </a>
       </section>
     </app-role-home-shell>
   `,

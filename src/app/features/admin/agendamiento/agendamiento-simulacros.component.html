@@ -202,53 +202,87 @@
       <section class="state-card">
         <p>Cargando programación de simulacros...</p>
       </section>
-    } @else if (agendamientos().length === 0) {
-      <section class="state-card">
-        <p>No hay agendamientos registrados con los filtros actuales.</p>
-      </section>
     } @else {
-      <section class="agenda-list">
-        @for (item of agendamientos(); track item.idAgendamiento) {
-          <article class="agenda-row" [class.cancelled]="item.estado === 'CANCELADO'">
-            <div class="date-col">
-              <span class="date-day">{{ item.fechaProgramada | date: 'dd MMM yyyy' }}</span>
-              <span class="date-hours">{{ item.horaInicio.slice(0, 5) }} – {{ item.horaFin.slice(0, 5) }}</span>
-            </div>
-
-            <div class="info-col">
-              <div class="title-line">
-                <h3>{{ item.nombreSimulacro }}</h3>
-                <span class="status-pill" [class.status-cancelled]="item.estado === 'CANCELADO'">
-                  {{ item.estado === 'PROGRAMADO' ? 'Programado' : 'Cancelado' }}
-                </span>
-              </div>
-              <p class="node-line">
-                <strong>{{ item.nombreNodo }}</strong>
-                @if (item.localidadNodo) {
-                  <span>· {{ item.localidadNodo }}</span>
-                }
-                @if (item.nombrePeriodo) {
-                  <span>· Periodo {{ item.nombrePeriodo }}</span>
-                }
-              </p>
-              @if (item.observacion) {
-                <p class="obs-line">{{ item.observacion }}</p>
-              }
-            </div>
-
-            <div class="actions-col">
-              @if (item.estado === 'PROGRAMADO') {
-                <button type="button" class="btn-secondary" (click)="abrirEditar(item)">
-                  ✎ Reprogramar
-                </button>
-                <button type="button" class="btn-warn" (click)="solicitarCancelar(item)">
-                  Cancelar
-                </button>
-              }
-            </div>
-          </article>
-        }
+      <section class="agenda-view-bar">
+        <div class="agenda-view-info">
+          <strong>Programación registrada ({{ agendamientos().length }})</strong>
+          <span>Alterna entre calendario visual y lista para reprogramar o cancelar.</span>
+        </div>
+        <div class="agenda-view-tabs" role="tablist" aria-label="Formato de visualización">
+          <button
+            type="button"
+            class="agenda-view-tab"
+            [class.active]="vistaAgenda() === 'CALENDARIO'"
+            (click)="vistaAgenda.set('CALENDARIO')"
+          >
+            📆 Vista Calendario
+          </button>
+          <button
+            type="button"
+            class="agenda-view-tab"
+            [class.active]="vistaAgenda() === 'LISTA'"
+            (click)="vistaAgenda.set('LISTA')"
+          >
+            📋 Vista Lista
+          </button>
+        </div>
       </section>
+
+      @if (vistaAgenda() === 'CALENDARIO') {
+        <app-calendario-simulacros
+          [embedded]="true"
+          [hideFilterBar]="true"
+          [externalCatalogos]="calendarioCatalogosAdmin()"
+          [externalEventos]="agendamientos()"
+        />
+      } @else if (agendamientos().length === 0) {
+        <section class="state-card">
+          <p>No hay agendamientos registrados con los filtros actuales.</p>
+        </section>
+      } @else {
+        <section class="agenda-list">
+          @for (item of agendamientos(); track item.idAgendamiento) {
+            <article class="agenda-row" [class.cancelled]="item.estado === 'CANCELADO'">
+              <div class="date-col">
+                <span class="date-day">{{ item.fechaProgramada | date: 'dd MMM yyyy' }}</span>
+                <span class="date-hours">{{ item.horaInicio.slice(0, 5) }} – {{ item.horaFin.slice(0, 5) }}</span>
+              </div>
+
+              <div class="info-col">
+                <div class="title-line">
+                  <h3>{{ item.nombreSimulacro }}</h3>
+                  <span class="status-pill" [class.status-cancelled]="item.estado === 'CANCELADO'">
+                    {{ item.estado === 'PROGRAMADO' ? 'Programado' : 'Cancelado' }}
+                  </span>
+                </div>
+                <p class="node-line">
+                  <strong>{{ item.nombreNodo }}</strong>
+                  @if (item.localidadNodo) {
+                    <span>· {{ item.localidadNodo }}</span>
+                  }
+                  @if (item.nombrePeriodo) {
+                    <span>· Periodo {{ item.nombrePeriodo }}</span>
+                  }
+                </p>
+                @if (item.observacion) {
+                  <p class="obs-line">{{ item.observacion }}</p>
+                }
+              </div>
+
+              <div class="actions-col">
+                @if (item.estado === 'PROGRAMADO') {
+                  <button type="button" class="btn-secondary" (click)="abrirEditar(item)">
+                    ✎ Reprogramar
+                  </button>
+                  <button type="button" class="btn-warn" (click)="solicitarCancelar(item)">
+                    Cancelar
+                  </button>
+                }
+              </div>
+            </article>
+          }
+        </section>
+      }
     }
   </main>
 
