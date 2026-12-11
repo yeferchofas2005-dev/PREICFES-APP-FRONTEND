@@ -130,6 +130,21 @@ import { RoleHomeShellComponent } from '../../../shared/components/role-home-she
             <span class="module-cta">Abrir calendario →</span>
           </div>
         </a>
+
+        <a routerLink="/admin/infraestructura" class="module-card module-card-gold">
+          <div class="card-head">
+            <div class="module-icon icon-settings">🏫</div>
+            <span class="module-tag">Épica 03 · HU-08</span>
+          </div>
+          <h4>Localidades, Nodos y Salones</h4>
+          <p>
+            Administra localidades, nodos operativos, coordinadores asignados a cada sede y sus salones/aulas disponibles.
+          </p>
+          <div class="card-footer">
+            <span class="status-pill">Activo</span>
+            <span class="module-cta">Gestionar sedes →</span>
+          </div>
+        </a>
       </section>
     </app-role-home-shell>
   `,

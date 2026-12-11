@@ -60,6 +60,13 @@ export const routes: Routes = [
           import('./features/calendario/calendario-simulacros.component').then(
             m => m.CalendarioSimulacrosComponent
           )
+      },
+      {
+        path: 'salones',
+        loadComponent: () =>
+          import('./features/coordinador/salones/salones-coordinador.component').then(
+            m => m.SalonesCoordinadorComponent
+          )
       }
     ]
   },
@@ -109,6 +116,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/calendario/calendario-simulacros.component').then(
             m => m.CalendarioSimulacrosComponent
+          )
+      },
+      {
+        path: 'infraestructura',
+        loadComponent: () =>
+          import('./features/admin/infraestructura/infraestructura-admin.component').then(
+            m => m.InfraestructuraAdminComponent
           )
       }
     ]

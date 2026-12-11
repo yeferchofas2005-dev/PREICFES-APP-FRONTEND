@@ -26,6 +26,13 @@ import { RoleHomeShellComponent } from '../../../shared/components/role-home-she
           <p>Consultar la programación oficial por día, mes, año o periodo para tu nodo y los demás nodos.</p>
           <span class="module-cta">Consultar calendario (solo lectura) →</span>
         </a>
+
+        <a routerLink="/coordinador/salones" class="module-card">
+          <span class="module-tag">Épica 03 · HU-08</span>
+          <h3>Salones y Aulas de Mi Nodo</h3>
+          <p>Crear, editar y habilitar o deshabilitar los salones físicos disponibles en tu sede operativa.</p>
+          <span class="module-cta">Gestionar salones →</span>
+        </a>
       </section>
     </app-role-home-shell>
   `,

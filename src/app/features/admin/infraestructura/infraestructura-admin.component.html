@@ -1,0 +1,407 @@
+<div class="infra-wrapper">
+  <header class="infra-header">
+    <div class="header-left">
+      <button type="button" class="btn-back" (click)="volverAlPanel()">← Panel</button>
+      <img src="assets/logo/logo.png" alt="Logo RumboALaU" class="brand-logo" />
+      <div class="brand-text">
+        <h1>Localidades, Nodos y Salones</h1>
+        <span>Organización física de sedes y coordinadores</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      @if (user(); as u) {
+        <div class="user-chip">
+          <div class="user-avatar">{{ userInitials() }}</div>
+          <div class="user-info">
+            <span class="user-name">{{ u.nombres }} {{ u.apellidos }}</span>
+            <span class="user-role">Administrador</span>
+          </div>
+        </div>
+      }
+      <button type="button" class="btn-ghost" (click)="cargarTodo()" [disabled]="cargando()">
+        ↻ Recargar
+      </button>
+      <button type="button" class="btn-logout" (click)="cerrarSesion()">⏻ Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="infra-content">
+    <section class="hero-card">
+      <div class="hero-copy">
+        <span class="hero-badge">Épica 03 · HU-08</span>
+        <h2>Infraestructura operativa de sedes</h2>
+        <p>
+          Administra localidades, nodos operativos, coordinadores asignados a cada sede y sus
+          salones/aulas disponibles.
+        </p>
+      </div>
+
+      <div class="hero-actions">
+        <div class="kpi-row">
+          <div class="kpi-pill">
+            <strong>{{ localidades().length }}</strong>
+            <span>Localidades</span>
+          </div>
+          <div class="kpi-pill">
+            <strong>{{ totalNodosActivos() }} / {{ nodos().length }}</strong>
+            <span>Nodos activos</span>
+          </div>
+          <div class="kpi-pill">
+            <strong>{{ totalSalonesSistema() }}</strong>
+            <span>Salones</span>
+          </div>
+        </div>
+
+        <div class="cta-buttons">
+          <button type="button" class="btn-secondary-light" (click)="abrirCrearLocalidad()">
+            + Nueva localidad
+          </button>
+          <button
+            type="button"
+            class="btn-primary-lg"
+            (click)="abrirCrearNodo()"
+            [disabled]="localidades().length === 0"
+          >
+            + Nuevo nodo
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs-bar" role="tablist">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="tabActiva() === 'NODOS'"
+        (click)="tabActiva.set('NODOS')"
+      >
+        🏫 Nodos, Coordinadores y Salones ({{ nodos().length }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="tabActiva() === 'LOCALIDADES'"
+        (click)="tabActiva.set('LOCALIDADES')"
+      >
+        📍 Localidades ({{ localidades().length }})
+      </button>
+    </div>
+
+    @if (mensajeExito()) {
+      <div class="alert alert-success" role="status">
+        <span>✓ {{ mensajeExito() }}</span>
+        <button type="button" class="alert-close" (click)="mensajeExito.set('')">×</button>
+      </div>
+    }
+
+    @if (mensajeError()) {
+      <div class="alert alert-error" role="alert">
+        <span>⚠ {{ mensajeError() }}</span>
+        <button type="button" class="alert-close" (click)="mensajeError.set('')">×</button>
+      </div>
+    }
+
+    @if (cargando()) {
+      <section class="state-card">
+        <p>Cargando localidades, nodos y coordinadores...</p>
+      </section>
+    } @else if (tabActiva() === 'NODOS') {
+      <section class="filters-bar">
+        <div class="filter-field">
+          <label for="f-q">Buscar nodo</label>
+          <input
+            id="f-q"
+            type="text"
+            placeholder="Nombre, localidad o dirección..."
+            [value]="filtroBusqueda()"
+            (input)="onFiltroBusqueda($event)"
+          />
+        </div>
+        <div class="filter-field">
+          <label for="f-loc">Localidad</label>
+          <select id="f-loc" (change)="onFiltroLocalidad($event)">
+            <option value="">Todas</option>
+            @for (loc of localidades(); track loc.idLocalidad) {
+              <option [value]="loc.idLocalidad">{{ loc.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="f-est">Estado</label>
+          <select id="f-est" [value]="filtroEstadoNodo()" (change)="onFiltroEstado($event)">
+            <option value="ACTIVOS">Activos</option>
+            <option value="INACTIVOS">Inactivos</option>
+            <option value="TODOS">Todos</option>
+          </select>
+        </div>
+      </section>
+
+      @if (nodosFiltrados().length === 0) {
+        <section class="state-card">
+          <p>No se encontraron nodos con los filtros actuales.</p>
+        </section>
+      } @else {
+        <section class="nodes-grid">
+          @for (n of nodosFiltrados(); track n.idNodo) {
+            <article class="node-card" [class.inactive]="!n.activo">
+              <div class="node-head">
+                <div>
+                  <span class="loc-badge">{{ n.nombreLocalidad }}</span>
+                  <h3>{{ n.nombre }}</h3>
+                </div>
+                <span class="status-pill" [class.status-inactive]="!n.activo">
+                  {{ n.activo ? 'Activo' : 'Inactivo' }}
+                </span>
+              </div>
+
+              <p class="node-desc">{{ n.descripcion || 'Sin descripción registrada.' }}</p>
+
+              <div class="node-meta">
+                <span>
+                  🏫 Salones: <strong>{{ n.salonesActivos }}</strong> activos /
+                  {{ n.totalSalones }} total
+                </span>
+              </div>
+
+              <div class="coords-block">
+                <span class="coords-label">Coordinadores asignados:</span>
+                @if (n.coordinadores.length === 0) {
+                  <span class="coords-empty">Sin coordinador asignado</span>
+                } @else {
+                  <div class="coords-chips">
+                    @for (c of n.coordinadores; track c.idUsuario) {
+                      <span class="coord-chip">{{ c.nombres }} {{ c.apellidos }}</span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="node-actions">
+                <button type="button" class="btn-primary-sm" (click)="abrirSalonesNodo(n)">
+                  🏫 Salones
+                </button>
+                <button type="button" class="btn-secondary-sm" (click)="abrirAsignarCoordinadores(n)">
+                  👤 Coordinadores
+                </button>
+                <button type="button" class="btn-secondary-sm" (click)="abrirEditarNodo(n)">
+                  ✎ Editar
+                </button>
+                <button
+                  type="button"
+                  class="btn-warn-sm"
+                  (click)="cambiarEstadoNodo(n)"
+                  [disabled]="procesandoEstadoId() === n.idNodo"
+                >
+                  {{ n.activo ? 'Inactivar' : 'Activar' }}
+                </button>
+              </div>
+            </article>
+          }
+        </section>
+      }
+    } @else {
+      <section class="localidades-grid">
+        @for (loc of localidades(); track loc.idLocalidad) {
+          <article class="loc-card">
+            <div>
+              <h3>{{ loc.nombre }}</h3>
+              <span>{{ loc.totalNodos }} nodo(s) asociado(s)</span>
+            </div>
+            <button type="button" class="btn-secondary-sm" (click)="abrirEditarLocalidad(loc)">
+              ✎ Editar
+            </button>
+          </article>
+        }
+      </section>
+    }
+  </main>
+
+  <!-- Modal Localidad -->
+  @if (modalLocalidadAbierto()) {
+    <div class="modal-backdrop" (click)="modalLocalidadAbierto.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>{{ editandoLocalidad() ? 'Editar localidad' : 'Nueva localidad' }}</h3>
+          <button type="button" class="modal-close" (click)="modalLocalidadAbierto.set(false)">×</button>
+        </div>
+        <form [formGroup]="localidadForm" (ngSubmit)="guardarLocalidad()" class="modal-form">
+          @if (modalError()) {
+            <div class="alert alert-error">⚠ {{ modalError() }}</div>
+          }
+          <div class="field">
+            <label for="loc-nombre">Nombre de la localidad</label>
+            <input id="loc-nombre" type="text" formControlName="nombre" placeholder="Ej. CHAPINERO" />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="modalLocalidadAbierto.set(false)">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="guardando() || localidadForm.invalid">
+              {{ guardando() ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Nodo -->
+  @if (modalNodoAbierto()) {
+    <div class="modal-backdrop" (click)="modalNodoAbierto.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>{{ editandoNodo() ? 'Editar nodo' : 'Nuevo nodo operativo' }}</h3>
+          <button type="button" class="modal-close" (click)="modalNodoAbierto.set(false)">×</button>
+        </div>
+        <form [formGroup]="nodoForm" (ngSubmit)="guardarNodo()" class="modal-form">
+          @if (modalError()) {
+            <div class="alert alert-error">⚠ {{ modalError() }}</div>
+          }
+          <div class="field">
+            <label for="nodo-loc">Localidad</label>
+            <select id="nodo-loc" formControlName="idLocalidad">
+              @for (loc of localidades(); track loc.idLocalidad) {
+                <option [value]="loc.idLocalidad">{{ loc.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="nodo-nom">Nombre del nodo</label>
+            <input id="nodo-nom" type="text" formControlName="nombre" placeholder="Ej. Nodo Chapinero" />
+          </div>
+          <div class="field">
+            <label for="nodo-desc">Dirección / descripción</label>
+            <textarea id="nodo-desc" rows="2" formControlName="descripcion"></textarea>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" formControlName="activo" />
+            <span>Nodo activo</span>
+          </label>
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="modalNodoAbierto.set(false)">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="guardando() || nodoForm.invalid">
+              {{ guardando() ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Asignar Coordinadores -->
+  @if (modalCoordsAbierto()) {
+    <div class="modal-backdrop" (click)="modalCoordsAbierto.set(false)">
+      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>Coordinadores · {{ nodoCoordinadoresObjetivo()?.nombre }}</h3>
+          <button type="button" class="modal-close" (click)="modalCoordsAbierto.set(false)">×</button>
+        </div>
+        <div class="modal-form">
+          @if (modalError()) {
+            <div class="alert alert-error">⚠ {{ modalError() }}</div>
+          }
+          <p class="hint-text">
+            Selecciona los usuarios con rol Coordinador (`DIRECTIVO`) asignados a este nodo:
+          </p>
+          @if (coordinadoresDisponibles().length === 0) {
+            <p class="coords-empty">No hay usuarios con rol DIRECTIVO registrados aún.</p>
+          } @else {
+            <div class="coords-checklist">
+              @for (c of coordinadoresDisponibles(); track c.idUsuario) {
+                <label class="coord-check-item">
+                  <input
+                    type="checkbox"
+                    [checked]="estaCoordinadorSeleccionado(c.idUsuario)"
+                    (change)="toggleCoordinador(c.idUsuario)"
+                  />
+                  <div>
+                    <strong>{{ c.nombres }} {{ c.apellidos }}</strong>
+                    <small>
+                      {{ c.correo }}
+                      @if (c.nombreNodoActual && c.idNodoActual !== nodoCoordinadoresObjetivo()?.idNodo) {
+                        · Actualmente en: {{ c.nombreNodoActual }}
+                      }
+                    </small>
+                  </div>
+                </label>
+              }
+            </div>
+          }
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="modalCoordsAbierto.set(false)">
+              Cancelar
+            </button>
+            <button type="button" class="btn-primary" [disabled]="guardando()" (click)="guardarCoordinadoresNodo()">
+              {{ guardando() ? 'Guardando...' : 'Guardar asignación' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Salones del Nodo -->
+  @if (modalSalonesAbierto()) {
+    <div class="modal-backdrop" (click)="modalSalonesAbierto.set(false)">
+      <div class="modal-card modal-lg" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>Salones · {{ nodoSalonesObjetivo()?.nombre }}</h3>
+          <button type="button" class="modal-close" (click)="modalSalonesAbierto.set(false)">×</button>
+        </div>
+
+        <div class="modal-form">
+          @if (modalError()) {
+            <div class="alert alert-error">⚠ {{ modalError() }}</div>
+          }
+
+          <form [formGroup]="salonForm" (ngSubmit)="guardarSalonEnNodo()" class="inline-salon-form">
+            <div class="field">
+              <label for="adm-sal-nom">Nombre / código</label>
+              <input id="adm-sal-nom" type="text" formControlName="nombre" placeholder="Ej. Salón 201" />
+            </div>
+            <div class="field">
+              <label for="adm-sal-cap">Capacidad</label>
+              <input id="adm-sal-cap" type="number" formControlName="capacidad" min="1" max="500" />
+            </div>
+            <div class="inline-actions">
+              @if (editandoSalon()) {
+                <button type="button" class="btn-secondary" (click)="cancelarEdicionSalon()">Cancelar</button>
+              }
+              <button type="submit" class="btn-primary" [disabled]="guardando() || salonForm.invalid">
+                {{ editandoSalon() ? 'Actualizar' : '+ Agregar salón' }}
+              </button>
+            </div>
+          </form>
+
+          @if (cargandoSalones()) {
+            <p class="hint-text">Cargando salones...</p>
+          } @else if (salonesDelNodo().length === 0) {
+            <p class="coords-empty">Este nodo aún no tiene salones registrados.</p>
+          } @else {
+            <div class="salones-modal-list">
+              @for (s of salonesDelNodo(); track s.idSalon) {
+                <div class="salon-row" [class.inactive]="!s.activo">
+                  <div>
+                    <strong>{{ s.nombre }}</strong>
+                    <span>Capacidad: {{ s.capacidad }} estudiantes · {{ s.activo ? 'Activo' : 'Inactivo' }}</span>
+                  </div>
+                  <div class="row-actions">
+                    <button type="button" class="btn-secondary-sm" (click)="prepararEditarSalon(s)">
+                      ✎ Editar
+                    </button>
+                    <button type="button" class="btn-warn-sm" (click)="cambiarEstadoSalonEnNodo(s)">
+                      {{ s.activo ? 'Inactivar' : 'Activar' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>
