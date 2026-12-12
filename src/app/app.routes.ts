@@ -67,6 +67,11 @@ export const routes: Routes = [
           import('./features/coordinador/salones/salones-coordinador.component').then(
             m => m.SalonesCoordinadorComponent
           )
+      },
+      {
+        path: 'asignaciones',
+        redirectTo: 'salones',
+        pathMatch: 'full'
       }
     ]
   },
