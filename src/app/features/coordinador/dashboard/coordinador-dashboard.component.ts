@@ -28,10 +28,10 @@ import { RoleHomeShellComponent } from '../../../shared/components/role-home-she
         </a>
 
         <a routerLink="/coordinador/salones" class="module-card">
-          <span class="module-tag">Épica 03 · HU-08</span>
-          <h3>Salones y Aulas de Mi Nodo</h3>
-          <p>Crear, editar y habilitar o deshabilitar los salones físicos disponibles en tu sede operativa.</p>
-          <span class="module-cta">Gestionar salones →</span>
+          <span class="module-tag">Épica 03 · HU-08 / HU-09</span>
+          <h3>Salones, Grupos y Asignaciones</h3>
+          <p>Administrar salones del nodo, grupos de estudiantes, asignaciones fijas y rotaciones de profesores por fin de semana.</p>
+          <span class="module-cta">Gestionar salones y asignaciones →</span>
         </a>
       </section>
     </app-role-home-shell>

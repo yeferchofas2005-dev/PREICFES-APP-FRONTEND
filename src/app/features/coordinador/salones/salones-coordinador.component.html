@@ -4,8 +4,8 @@
       <button type="button" class="btn-back" (click)="volverAlPanel()">← Panel</button>
       <img src="assets/logo/logo.png" alt="Logo RumboALaU" class="brand-logo" />
       <div class="brand-text">
-        <h1>Salones y Aulas de Mi Nodo</h1>
-        <span>Organización física de espacios para clases</span>
+        <h1>Salones, Grupos y Asignaciones</h1>
+        <span>Espacios físicos, grupos de estudiantes y rotaciones de profesores por fin de semana</span>
       </div>
     </div>
 
@@ -29,13 +29,23 @@
   <main class="salones-content">
     <section class="hero-card">
       <div class="hero-copy">
-        <span class="hero-badge">Épica 03 · HU-08 · Mi Nodo</span>
+        <div class="badge-row">
+          <span class="hero-badge">Épica 03 · HU-08 / HU-09 · Mi Nodo</span>
+          @if (catalogos(); as cat) {
+            <span class="period-badge">Periodo activo: {{ cat.nombrePeriodoActivo }}</span>
+            <span class="codoc-badge" [class.codoc-enabled]="cat.permitirCodocenciaSalon">
+              {{ cat.permitirCodocenciaSalon ? 'Co-docencia habilitada' : '1 profesor por salón/franja' }}
+            </span>
+          }
+        </div>
         @if (miNodo(); as nodo) {
           <h2>{{ nodo.nombre }} · {{ nodo.nombreLocalidad }}</h2>
-          <p>{{ nodo.descripcion || 'Administra exclusivamente los salones y aulas de tu sede operativa.' }}</p>
+          <p>
+            {{ nodo.descripcion || 'Administra los salones físicos, grupos base de estudiantes y asignaciones fijas o por fin de semana de tu nodo.' }}
+          </p>
         } @else {
-          <h2>Salones de tu sede</h2>
-          <p>Administra los salones pertenecientes únicamente a tu nodo asignado.</p>
+          <h2>Salones y asignaciones de tu sede</h2>
+          <p>Administra salones, grupos y programaciones pertenecientes únicamente a tu nodo.</p>
         }
       </div>
 
@@ -49,34 +59,74 @@
             <strong>{{ capacidadTotalActiva() }}</strong>
             <span>Cupo total</span>
           </div>
+          <div class="kpi-pill">
+            <strong>{{ totalGruposActivos() }}</strong>
+            <span>Grupos activos</span>
+          </div>
+          <div class="kpi-pill">
+            <strong>{{ totalFijasActivas() }} / {{ totalTemporalesActivas() }}</strong>
+            <span>Fijas / Temp.</span>
+          </div>
         </div>
 
-        <button type="button" class="btn-primary-lg" (click)="abrirCrear()" [disabled]="!miNodo()">
-          + Nuevo salón
-        </button>
+        <div class="cta-row">
+          <button type="button" class="btn-secondary" (click)="abrirCrear()" [disabled]="!miNodo()">
+            + Nuevo salón
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="abrirCrearGrupo()"
+            [disabled]="!catalogos()"
+          >
+            + Nuevo grupo
+          </button>
+          <button
+            type="button"
+            class="btn-primary-lg"
+            (click)="abrirCrearAsignacion(tabActiva() === 'FIJAS' ? 'FIJA' : 'TEMPORAL')"
+            [disabled]="!catalogos() || gruposActivos().length === 0 || salonesActivos().length === 0"
+          >
+            + Nueva asignación
+          </button>
+        </div>
       </div>
     </section>
 
-    <section class="filters-bar">
-      <div class="filter-field">
-        <label for="s-q">Buscar salón</label>
-        <input
-          id="s-q"
-          type="text"
-          placeholder="Nombre o código..."
-          [value]="filtroBusqueda()"
-          (input)="onBusqueda($event)"
-        />
-      </div>
-      <div class="filter-field">
-        <label for="s-est">Estado</label>
-        <select id="s-est" [value]="filtroEstado()" (change)="onFiltroEstado($event)">
-          <option value="ACTIVOS">Activos</option>
-          <option value="INACTIVOS">Inactivos</option>
-          <option value="TODOS">Todos</option>
-        </select>
-      </div>
-    </section>
+    <nav class="tabs-nav" aria-label="Secciones de salones y asignaciones">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="tabActiva() === 'SALONES'"
+        (click)="cambiarTab('SALONES')"
+      >
+        Salones del Nodo ({{ totalActivos() }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="tabActiva() === 'FIN_SEMANA'"
+        (click)="cambiarTab('FIN_SEMANA')"
+      >
+        Programación Fin de Semana
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="tabActiva() === 'FIJAS'"
+        (click)="cambiarTab('FIJAS')"
+      >
+        Asignaciones Base / Fijas ({{ totalFijasActivas() }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="tabActiva() === 'GRUPOS'"
+        (click)="cambiarTab('GRUPOS')"
+      >
+        Grupos y Estudiantes ({{ totalGruposActivos() }})
+      </button>
+    </nav>
 
     @if (mensajeExito()) {
       <div class="alert alert-success" role="status">
@@ -92,49 +142,590 @@
       </div>
     }
 
+    @if (advertenciaAsignaciones() && tabActiva() !== 'SALONES') {
+      <div class="alert alert-warn" role="status">
+        <span>ℹ {{ advertenciaAsignaciones() }}</span>
+      </div>
+    }
+
     @if (cargando()) {
       <section class="state-card">
-        <p>Cargando salones de tu nodo...</p>
-      </section>
-    } @else if (salonesFiltrados().length === 0) {
-      <section class="state-card">
-        <p>No hay salones registrados con los filtros actuales.</p>
+        <p>Cargando salones, grupos y asignaciones de tu nodo...</p>
       </section>
     } @else {
-      <section class="salones-grid">
-        @for (s of salonesFiltrados(); track s.idSalon) {
-          <article class="salon-card" [class.inactive]="!s.activo">
-            <div class="salon-head">
-              <h3>{{ s.nombre }}</h3>
-              <span class="status-pill" [class.status-inactive]="!s.activo">
-                {{ s.activo ? 'Activo' : 'Inactivo' }}
-              </span>
+      <!-- TAB 1: SALONES DEL NODO (HU-08 + RESUMEN HU-09) -->
+      @if (tabActiva() === 'SALONES') {
+        <section class="filters-bar">
+          <div class="filter-field">
+            <label for="s-q">Buscar salón</label>
+            <input
+              id="s-q"
+              type="text"
+              placeholder="Nombre o código..."
+              [value]="filtroBusqueda()"
+              (input)="onBusqueda($event)"
+            />
+          </div>
+          <div class="filter-field">
+            <label for="s-est">Estado</label>
+            <select id="s-est" [value]="filtroEstado()" (change)="onFiltroEstado($event)">
+              <option value="ACTIVOS">Activos</option>
+              <option value="INACTIVOS">Inactivos</option>
+              <option value="TODOS">Todos</option>
+            </select>
+          </div>
+        </section>
+
+        @if (salonesFiltrados().length === 0) {
+          <section class="state-card">
+            <p>No hay salones registrados con los filtros actuales.</p>
+          </section>
+        } @else {
+          <section class="salones-grid">
+            @for (s of salonesFiltrados(); track s.idSalon) {
+              <article class="salon-card" [class.inactive]="!s.activo">
+                <div class="salon-head">
+                  <h3>{{ s.nombre }}</h3>
+                  <span class="status-pill" [class.status-inactive]="!s.activo">
+                    {{ s.activo ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </div>
+
+                <div class="salon-cap">
+                  <strong>{{ s.capacidad }}</strong>
+                  <span>estudiantes de capacidad máxima</span>
+                </div>
+
+                <div class="salon-asigs">
+                  <span class="asig-label">Asignaciones base fijas</span>
+                  @if (asignacionesDeSalon(s.idSalon).length === 0) {
+                    <p class="asig-empty">Sin horario base asignado</p>
+                  } @else {
+                    <div class="asig-chip-list">
+                      @for (asig of asignacionesDeSalon(s.idSalon); track asig.idAsignacion) {
+                        <div class="asig-chip">
+                          <strong>{{ asig.diaSemana }} {{ formatearHora(asig.horaInicio) }}-{{ formatearHora(asig.horaFin) }}</strong>
+                          <span>{{ asig.nombreGrupo }} · {{ asig.nombreProfesor }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+
+                <div class="salon-actions">
+                  <button type="button" class="btn-secondary-sm" (click)="abrirEditar(s)">
+                    ✎ Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-warn-sm"
+                    (click)="cambiarEstado(s)"
+                    [disabled]="procesandoEstadoId() === s.idSalon"
+                  >
+                    {{ s.activo ? 'Inactivar' : 'Activar' }}
+                  </button>
+                  @if (s.activo && catalogos() && gruposActivos().length > 0) {
+                    <button
+                      type="button"
+                      class="btn-assign-sm"
+                      (click)="abrirCrearAsignacion('FIJA', s.idSalon)"
+                    >
+                      + Asignar
+                    </button>
+                  }
+                </div>
+              </article>
+            }
+          </section>
+        }
+      }
+
+      <!-- TAB 2: PROGRAMACION FIN DE SEMANA Y TEMPORALES -->
+      @if (tabActiva() === 'FIN_SEMANA') {
+        <section class="panel-card">
+          <div class="panel-header-bar">
+            <div>
+              <h3>Programación efectiva por fecha específica</h3>
+              <p class="panel-subtitle">
+                Si existe una asignación temporal para la fecha elegida, reemplaza automáticamente la base fija del mismo grupo.
+              </p>
             </div>
 
-            <div class="salon-cap">
-              <strong>{{ s.capacidad }}</strong>
-              <span>estudiantes de capacidad máxima</span>
-            </div>
-
-            <div class="salon-actions">
-              <button type="button" class="btn-secondary-sm" (click)="abrirEditar(s)">
-                ✎ Editar
-              </button>
+            <div class="date-controls">
+              <button type="button" class="btn-chip" (click)="irProximoSabado()">Próximo sábado</button>
+              <button type="button" class="btn-chip" (click)="irProximoDomingo()">Próximo domingo</button>
+              <input
+                type="date"
+                class="date-input"
+                [value]="fechaSeleccionada()"
+                (change)="seleccionarFecha($any($event.target).value)"
+              />
               <button
                 type="button"
-                class="btn-warn-sm"
-                (click)="cambiarEstado(s)"
-                [disabled]="procesandoEstadoId() === s.idSalon"
+                class="btn-primary"
+                (click)="abrirCrearAsignacion('TEMPORAL')"
+                [disabled]="!catalogos() || gruposActivos().length === 0 || salonesActivos().length === 0"
               >
-                {{ s.activo ? 'Inactivar' : 'Activar' }}
+                + Cambio para esta fecha
               </button>
             </div>
-          </article>
-        }
-      </section>
+          </div>
+
+          @if (cargandoFecha()) {
+            <div class="loading-box">Resolviendo asignaciones para {{ fechaSeleccionada() }}...</div>
+          } @else if (programacionFecha(); as prog) {
+            <div class="summary-strip">
+              <span><strong>Fecha:</strong> {{ prog.fecha }} ({{ prog.diaSemana || 'Entre semana' }})</span>
+              <span><strong>Salones programados:</strong> {{ prog.totalAsignaciones }}</span>
+              <span class="pill-temp">Cambios temporales: {{ prog.totalTemporales }}</span>
+              <span class="pill-fija">Bases fijas aplicadas: {{ prog.totalFijasAplicadas }}</span>
+            </div>
+
+            @if (prog.asignaciones.length === 0) {
+              <div class="empty-box">
+                No hay salones ni profesores programados para el {{ prog.fecha }}. Puedes crear una asignación base fija o un cambio temporal.
+              </div>
+            } @else {
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Origen</th>
+                      <th>Grupo</th>
+                      <th>Salón</th>
+                      <th>Profesor</th>
+                      <th>Franja</th>
+                      <th>Ocupación</th>
+                      <th>Observaciones</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of prog.asignaciones; track item.idAsignacion) {
+                      <tr>
+                        <td>
+                          <span
+                            class="badge"
+                            [class.badge-temp]="item.esCambioTemporal"
+                            [class.badge-fija]="!item.esCambioTemporal"
+                          >
+                            {{ item.esCambioTemporal ? 'Cambio temporal' : 'Base fija' }}
+                          </span>
+                          @if (item.codocenciaAutorizada) {
+                            <span class="badge badge-codoc">Co-docencia</span>
+                          }
+                        </td>
+                        <td><strong>{{ item.nombreGrupo }}</strong></td>
+                        <td>{{ item.nombreSalon }}</td>
+                        <td>{{ item.nombreProfesor }}</td>
+                        <td>{{ formatearHora(item.horaInicio) }} - {{ formatearHora(item.horaFin) }}</td>
+                        <td>
+                          <span [class.over-capacity]="item.superaCapacidad">
+                            {{ item.totalEstudiantesGrupo }} / {{ item.capacidadSalon ?? '—' }} est.
+                          </span>
+                          @if (item.superaCapacidad) {
+                            <span class="over-tag">Sobrecupo</span>
+                          }
+                        </td>
+                        <td class="obs-cell">{{ item.observaciones || '—' }}</td>
+                        <td class="actions-cell">
+                          @if (!item.esCambioTemporal) {
+                            <button
+                              type="button"
+                              class="btn-action"
+                              (click)="abrirCambioTemporalDesdeBase(item)"
+                            >
+                              Cambiar para esta fecha
+                            </button>
+                          } @else {
+                            <button
+                              type="button"
+                              class="btn-action"
+                              (click)="abrirEditarAsignacion(item)"
+                            >
+                              Editar cambio
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-action btn-danger-outline"
+                              [disabled]="procesandoEstadoId() === item.idAsignacion"
+                              (click)="toggleEstadoAsignacion(item)"
+                            >
+                              Quitar cambio
+                            </button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-header-bar">
+            <div>
+              <h3>Historial de cambios temporales del periodo</h3>
+              <p class="panel-subtitle">Excepciones puntuales registradas para sábados o domingos concretos.</p>
+            </div>
+          </div>
+
+          @if (asignacionesTemporales().length === 0) {
+            <div class="empty-box">Aún no se han registrado cambios temporales en este periodo.</div>
+          } @else {
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Grupo</th>
+                    <th>Salón</th>
+                    <th>Profesor</th>
+                    <th>Horario</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (temp of asignacionesTemporales(); track temp.idAsignacion) {
+                    <tr [class.row-inactive]="!temp.activo">
+                      <td><strong>{{ temp.fechaEspecifica }}</strong></td>
+                      <td>{{ temp.nombreGrupo }}</td>
+                      <td>{{ temp.nombreSalon }}</td>
+                      <td>{{ temp.nombreProfesor }}</td>
+                      <td>{{ formatearHora(temp.horaInicio) }} - {{ formatearHora(temp.horaFin) }}</td>
+                      <td>
+                        <span class="badge" [class.badge-active]="temp.activo" [class.badge-inactive]="!temp.activo">
+                          {{ temp.activo ? 'Activa' : 'Anulada' }}
+                        </span>
+                      </td>
+                      <td class="actions-cell">
+                        <button type="button" class="btn-action" (click)="abrirEditarAsignacion(temp)">
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="btn-action"
+                          [disabled]="procesandoEstadoId() === temp.idAsignacion"
+                          (click)="toggleEstadoAsignacion(temp)"
+                        >
+                          {{ temp.activo ? 'Desactivar' : 'Reactivar' }}
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- TAB 3: ASIGNACIONES BASE / FIJAS -->
+      @if (tabActiva() === 'FIJAS') {
+        <section class="panel-card">
+          <div class="panel-header-bar">
+            <div>
+              <h3>Asignaciones base / fijas (Profesor ↔ Salón ↔ Grupo)</h3>
+              <p class="panel-subtitle">Reglas semanales recurrentes por día de fin de semana dentro del periodo activo.</p>
+            </div>
+
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="abrirCrearAsignacion('FIJA')"
+              [disabled]="!catalogos() || gruposActivos().length === 0 || salonesActivos().length === 0"
+            >
+              + Nueva base fija
+            </button>
+          </div>
+
+          <div class="filters-row">
+            <input
+              type="search"
+              class="search-input"
+              placeholder="Buscar por grupo, salón o profesor..."
+              [value]="filtroBusquedaFijas()"
+              (input)="filtroBusquedaFijas.set($any($event.target).value)"
+            />
+
+            <select
+              class="select-input"
+              [value]="filtroDiaFijas()"
+              (change)="filtroDiaFijas.set($any($event.target).value)"
+            >
+              <option value="TODOS">Todos los días</option>
+              <option value="SABADO">Solo Sábados</option>
+              <option value="DOMINGO">Solo Domingos</option>
+            </select>
+
+            <select
+              class="select-input"
+              [value]="filtroEstadoFijas()"
+              (change)="filtroEstadoFijas.set($any($event.target).value)"
+            >
+              <option value="ACTIVAS">Solo activas</option>
+              <option value="TODAS">Activas e inactivas</option>
+            </select>
+          </div>
+
+          @if (fijasFiltradas().length === 0) {
+            <div class="empty-box">No hay asignaciones fijas que coincidan con el filtro.</div>
+          } @else {
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Día</th>
+                    <th>Horario</th>
+                    <th>Grupo</th>
+                    <th>Salón</th>
+                    <th>Profesor</th>
+                    <th>Ocupación</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of fijasFiltradas(); track item.idAsignacion) {
+                    <tr [class.row-inactive]="!item.activo">
+                      <td>
+                        <span class="badge badge-fija">{{ item.diaSemana }}</span>
+                        @if (item.codocenciaAutorizada) {
+                          <span class="badge badge-codoc">Co-docencia</span>
+                        }
+                      </td>
+                      <td>{{ formatearHora(item.horaInicio) }} - {{ formatearHora(item.horaFin) }}</td>
+                      <td><strong>{{ item.nombreGrupo }}</strong></td>
+                      <td>{{ item.nombreSalon }}</td>
+                      <td>{{ item.nombreProfesor }}</td>
+                      <td>
+                        <span [class.over-capacity]="item.superaCapacidad">
+                          {{ item.totalEstudiantesGrupo }} / {{ item.capacidadSalon ?? '—' }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge" [class.badge-active]="item.activo" [class.badge-inactive]="!item.activo">
+                          {{ item.activo ? 'Activa' : 'Inactiva' }}
+                        </span>
+                      </td>
+                      <td class="actions-cell">
+                        <button type="button" class="btn-action" (click)="abrirEditarAsignacion(item)">
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="btn-action"
+                          [disabled]="procesandoEstadoId() === item.idAsignacion"
+                          (click)="toggleEstadoAsignacion(item)"
+                        >
+                          {{ item.activo ? 'Desactivar' : 'Activar' }}
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- TAB 4: GRUPOS Y ESTUDIANTES -->
+      @if (tabActiva() === 'GRUPOS') {
+        <div class="grupos-layout">
+          <section class="panel-card">
+            <div class="panel-header-bar">
+              <div>
+                <h3>Grupos del periodo activo</h3>
+                <p class="panel-subtitle">Selecciona un grupo para vincular o trasladar estudiantes.</p>
+              </div>
+              <button type="button" class="btn-primary" (click)="abrirCrearGrupo()" [disabled]="!catalogos()">
+                + Nuevo grupo
+              </button>
+            </div>
+
+            @if (grupos().length === 0) {
+              <div class="empty-box">No hay grupos creados aún en este nodo y periodo activo.</div>
+            } @else {
+              <div class="groups-list">
+                @for (grupo of grupos(); track grupo.idGrupo) {
+                  <article
+                    class="group-item"
+                    [class.selected]="grupoSeleccionadoId() === grupo.idGrupo"
+                    [class.inactive]="!grupo.activo"
+                    (click)="seleccionarGrupoParaMatricula(grupo.idGrupo)"
+                  >
+                    <div class="group-top">
+                      <strong>{{ grupo.nombre }}</strong>
+                      <span class="badge" [class.badge-active]="grupo.activo" [class.badge-inactive]="!grupo.activo">
+                        {{ grupo.activo ? 'Activo' : 'Inactivo' }}
+                      </span>
+                    </div>
+                    <div class="group-meta">
+                      <span>Prof. base: {{ grupo.nombreProfesorBase }}</span>
+                      <span><strong>{{ grupo.totalEstudiantes }}</strong> estudiantes</span>
+                    </div>
+                    <div class="group-actions" (click)="$event.stopPropagation()">
+                      <button type="button" class="btn-action" (click)="abrirEditarGrupo(grupo)">
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-action"
+                        [disabled]="procesandoEstadoId() === grupo.idGrupo"
+                        (click)="toggleEstadoGrupo(grupo)"
+                      >
+                        {{ grupo.activo ? 'Desactivar' : 'Activar' }}
+                      </button>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+
+          <section class="panel-card">
+            <div class="panel-header-bar">
+              <div>
+                <h3>
+                  Estudiantes del nodo
+                  @if (grupoSeleccionado(); as gSel) {
+                    · Destino: <strong>{{ gSel.nombre }}</strong>
+                  }
+                </h3>
+                <p class="panel-subtitle">
+                  Total encontrados: {{ totalEstudiantesNodo() }} · Seleccionados: {{ estudiantesSeleccionados().length }}
+                </p>
+              </div>
+
+              <div class="batch-actions">
+                <button
+                  type="button"
+                  class="btn-primary"
+                  [disabled]="!grupoSeleccionado() || !grupoSeleccionado()?.activo || estudiantesSeleccionados().length === 0 || guardando()"
+                  (click)="vincularSeleccionadosAGrupo()"
+                >
+                  Vincular al grupo ({{ estudiantesSeleccionados().length }})
+                </button>
+                <button
+                  type="button"
+                  class="btn-action btn-danger-outline"
+                  [disabled]="!grupoSeleccionado() || estudiantesSeleccionados().length === 0 || guardando()"
+                  (click)="removerSeleccionadosDeGrupo()"
+                >
+                  Desvincular ({{ estudiantesSeleccionados().length }})
+                </button>
+              </div>
+            </div>
+
+            <div class="filters-row">
+              <input
+                type="search"
+                class="search-input"
+                placeholder="Buscar estudiante por nombre, documento o correo..."
+                [value]="filtroBusquedaEstudiantes()"
+                (input)="buscarEstudiantes($any($event.target).value)"
+              />
+
+              <select
+                class="select-input"
+                [value]="filtroGrupoEstudiantes()"
+                (change)="cambiarFiltroGrupoEstudiantes($any($event.target).value)"
+              >
+                <option value="TODOS">Todos los del nodo</option>
+                <option value="SIN_GRUPO">Sin grupo en periodo activo</option>
+                <option value="GRUPO_SELECCIONADO">Solo en grupo seleccionado</option>
+              </select>
+            </div>
+
+            @if (cargandoEstudiantes()) {
+              <div class="loading-box">Cargando estudiantes del nodo...</div>
+            } @else if (estudiantes().length === 0) {
+              <div class="empty-box">No se encontraron estudiantes en este nodo con el filtro aplicado.</div>
+            } @else {
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="check-col">
+                        <input
+                          type="checkbox"
+                          [checked]="todosPaginaSeleccionados()"
+                          (change)="toggleSeleccionarTodosPagina()"
+                          aria-label="Seleccionar página"
+                        />
+                      </th>
+                      <th>Estudiante</th>
+                      <th>Documento</th>
+                      <th>Grupo actual</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (est of estudiantes(); track est.idUsuario) {
+                      <tr (click)="toggleSeleccionEstudiante(est.idUsuario)" class="selectable-row">
+                        <td class="check-col" (click)="$event.stopPropagation()">
+                          <input
+                            type="checkbox"
+                            [checked]="esEstudianteSeleccionado(est.idUsuario)"
+                            (change)="toggleSeleccionEstudiante(est.idUsuario)"
+                          />
+                        </td>
+                        <td>
+                          <strong>{{ est.nombres }} {{ est.apellidos }}</strong>
+                          <div class="sub-email">{{ est.correo }}</div>
+                        </td>
+                        <td>{{ est.documento }}</td>
+                        <td>
+                          @if (est.nombreGrupo) {
+                            <span class="badge badge-fija">{{ est.nombreGrupo }}</span>
+                          } @else {
+                            <span class="badge badge-inactive">Sin grupo</span>
+                          }
+                        </td>
+                        <td>
+                          <span class="badge" [class.badge-active]="est.activo" [class.badge-inactive]="!est.activo">
+                            {{ est.activo ? 'Activo' : 'Inactivo' }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="pagination-bar">
+                <span>Página {{ paginaEstudiantes() + 1 }} de {{ totalPaginasEstudiantes() || 1 }}</span>
+                <div class="pagination-buttons">
+                  <button
+                    type="button"
+                    class="btn-chip"
+                    [disabled]="paginaEstudiantes() <= 0"
+                    (click)="cargarEstudiantes(paginaEstudiantes() - 1)"
+                  >
+                    ← Anterior
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-chip"
+                    [disabled]="paginaEstudiantes() + 1 >= totalPaginasEstudiantes()"
+                    (click)="cargarEstudiantes(paginaEstudiantes() + 1)"
+                  >
+                    Siguiente →
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+        </div>
+      }
     }
   </main>
 
+  <!-- MODAL CREAR / EDITAR SALON (HU-08) -->
   @if (modalAbierto()) {
     <div class="modal-backdrop" (click)="cerrarModal()">
       <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
@@ -167,6 +758,170 @@
             <button type="button" class="btn-secondary" (click)="cerrarModal()">Cancelar</button>
             <button type="submit" class="btn-primary" [disabled]="guardando() || form.invalid">
               {{ guardando() ? 'Guardando...' : editandoSalon() ? 'Guardar cambios' : 'Crear salón' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL CREAR / EDITAR ASIGNACION (HU-09) -->
+  @if (modalAsignacionAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModalAsignacion()">
+      <div class="modal-card modal-lg" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>{{ editandoAsignacion() ? 'Editar asignación de salón' : 'Nueva asignación de salón' }}</h3>
+          <button type="button" class="modal-close" (click)="cerrarModalAsignacion()">×</button>
+        </div>
+
+        <form [formGroup]="asignacionForm" (ngSubmit)="guardarAsignacion()" class="modal-form">
+          @if (modalError()) {
+            <div class="alert alert-error">⚠ {{ modalError() }}</div>
+          }
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="tipoAsig">Modalidad</label>
+              <select
+                id="tipoAsig"
+                formControlName="tipoAsignacion"
+                (change)="onTipoAsignacionChange($any($event.target).value)"
+              >
+                <option value="FIJA">Asignación base / fija (recurrente)</option>
+                <option value="TEMPORAL">Cambio temporal por fecha / fin de semana</option>
+              </select>
+            </div>
+
+            @if (tipoAsignacionForm() === 'FIJA') {
+              <div class="field">
+                <label for="diaSem">Día de fin de semana</label>
+                <select id="diaSem" formControlName="diaSemana">
+                  <option value="SABADO">Sábado</option>
+                  <option value="DOMINGO">Domingo</option>
+                </select>
+              </div>
+            } @else {
+              <div class="field">
+                <label for="fechaEsp">Fecha específica</label>
+                <input
+                  id="fechaEsp"
+                  type="date"
+                  formControlName="fechaEspecifica"
+                  [min]="catalogos()?.fechaInicioPeriodo ?? ''"
+                  [max]="catalogos()?.fechaFinPeriodo ?? ''"
+                />
+              </div>
+            }
+
+            <div class="field">
+              <label for="idGrupo">Grupo de estudiantes</label>
+              <select id="idGrupo" formControlName="idGrupo">
+                @for (g of gruposActivos(); track g.idGrupo) {
+                  <option [ngValue]="g.idGrupo">{{ g.nombre }} ({{ g.totalEstudiantes }} est.)</option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="idSalon">Salón asignado</label>
+              <select id="idSalon" formControlName="idSalon">
+                @for (s of catalogos()?.salones ?? salonesActivos(); track s.idSalon) {
+                  <option [ngValue]="s.idSalon">{{ s.nombre }} (Cap. {{ s.capacidad }})</option>
+                }
+              </select>
+            </div>
+
+            <div class="field full-width">
+              <label for="idProfesor">Profesor responsable</label>
+              <select id="idProfesor" formControlName="idProfesor">
+                @for (p of catalogos()?.profesores ?? []; track p.idUsuario) {
+                  <option [ngValue]="p.idUsuario">{{ p.nombres }} {{ p.apellidos }} ({{ p.documento }})</option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="horaInicio">Hora inicio</label>
+              <input id="horaInicio" type="time" formControlName="horaInicio" />
+            </div>
+
+            <div class="field">
+              <label for="horaFin">Hora fin</label>
+              <input id="horaFin" type="time" formControlName="horaFin" />
+            </div>
+
+            <div class="field full-width">
+              @if (catalogos()?.permitirCodocenciaSalon) {
+                <label class="checkbox-row">
+                  <input type="checkbox" formControlName="codocenciaAutorizada" />
+                  <span>Autorizar co-docencia explícita si otro profesor ya usa este salón en la misma franja</span>
+                </label>
+              } @else {
+                <div class="info-hint">
+                  Co-docencia deshabilitada por parámetro general (<code>PERMITIR_CODOCENCIA_SALON = false</code>): no se permiten dos profesores en el mismo salón y franja.
+                </div>
+              }
+            </div>
+
+            <div class="field full-width">
+              <label for="obs">Observaciones (opcional)</label>
+              <textarea
+                id="obs"
+                rows="2"
+                formControlName="observaciones"
+                placeholder="Ej. Profesor voluntario invitado / rotación de bloque"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="cerrarModalAsignacion()">Cancelar</button>
+            <button type="submit" class="btn-primary" [disabled]="guardando()">
+              {{ guardando() ? 'Guardando...' : 'Guardar asignación' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL CREAR / EDITAR GRUPO (HU-09) -->
+  @if (modalGrupoAbierto()) {
+    <div class="modal-backdrop" (click)="cerrarModalGrupo()">
+      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>{{ editandoGrupo() ? 'Editar grupo' : 'Nuevo grupo del periodo activo' }}</h3>
+          <button type="button" class="modal-close" (click)="cerrarModalGrupo()">×</button>
+        </div>
+
+        <form [formGroup]="grupoForm" (ngSubmit)="guardarGrupo()" class="modal-form">
+          @if (modalError()) {
+            <div class="alert alert-error">⚠ {{ modalError() }}</div>
+          }
+
+          <div class="field">
+            <label for="nombreGrupo">Nombre del grupo</label>
+            <input id="nombreGrupo" type="text" formControlName="nombre" placeholder="Ej. Kennedy-1002" />
+          </div>
+
+          <div class="field">
+            <label for="idProfesorBase">Profesor base responsable</label>
+            <select id="idProfesorBase" formControlName="idProfesorBase">
+              @for (p of catalogos()?.profesores ?? []; track p.idUsuario) {
+                <option [ngValue]="p.idUsuario">{{ p.nombres }} {{ p.apellidos }}</option>
+              }
+            </select>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" formControlName="activo" />
+            <span>Grupo activo</span>
+          </label>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="cerrarModalGrupo()">Cancelar</button>
+            <button type="submit" class="btn-primary" [disabled]="guardando()">
+              {{ guardando() ? 'Guardando...' : 'Guardar grupo' }}
             </button>
           </div>
         </form>
